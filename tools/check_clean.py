@@ -60,7 +60,7 @@ problems = 0
 for f in files():
     data = open(f, 'rb').read()
     why = []
-    if f.lower().endswith(BAD_EXT) or f.startswith(('gen/', 'rom/', 'build/', 'dist/', 'test/')):
+    if f.lower().endswith(BAD_EXT) or f.startswith(('gen/', 'build/', 'dist/', 'test/')) or (f.startswith('rom/') and f != 'rom/README.md'):
         why.append('a ROM, patch, generated file or build product')
     for i in range(0, max(0, len(data) - 15)):
         if data[i:i + 16] in W16:

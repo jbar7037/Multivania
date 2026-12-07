@@ -53,7 +53,7 @@ together with this project's own runtime, a stand-in for the console's graphics 
 | Learn the controls and settings | [Guide: Controls](docs/GUIDE.md#controls) |
 | Play with 3–8 people | [Guide: Four-player co-op](docs/GUIDE.md#four-player-co-op) and [Six and eight players](docs/GUIDE.md#six-and-eight-players-experimental) |
 | Use the Windows/Linux version | [Guide: Windows and Linux](docs/GUIDE.md#windows-and-linux) |
-| Change the app icon | [`icon/`](icon/README.md) |
+| Change the app icon | [Changing the app icon](#-changing-the-app-icon) |
 | Fix a problem | [Troubleshooting](#-troubleshooting), then [open an issue](https://github.com/jbar7037/Multivania/issues/new/choose) |
 | Understand how it works | [How it works](#-how-it-works) and [Guide: Layout](docs/GUIDE.md#layout) |
 | Contribute code | [Contributing](#-contributing) |
@@ -61,7 +61,8 @@ together with this project's own runtime, a stand-in for the console's graphics 
 ## 🚀 Quick start
 
 1. **Get the code:** `git clone https://github.com/jbar7037/Multivania.git`, or click the green **Code ▸ Download ZIP** button above.
-2. **Add your ROM:** put your patched ROM in the `rom` folder, named `cv.nes` (see [Getting the ROM](#-getting-the-rom)).
+2. **Add your ROM:** copy your patched ROM into the `rom` folder (it's already there, empty except for a README) and
+   name it `cv.nes`. See [Getting the ROM](#-getting-the-rom) for which version.
 3. **Build:**
    - **macOS:** double-click **Build Multivania.command**, or run `./build.sh` in Terminal.
    - **Linux:** `./build_sdl.sh linux`
@@ -90,6 +91,9 @@ everything after the 16-byte iNES header, because dumping tools write that heade
 ```sh
 tail -c +17 cv.nes | shasum -a 1        # macOS / Linux (on Linux, sha1sum works too)
 ```
+
+Copy it into the **`rom`** folder that comes with the project and name it **`cv.nes`** (so it's `rom/cv.nes`). Git
+ignores everything in that folder except its README, so your ROM is never uploaded.
 
 The build stops with a clear message if the ROM doesn't match, and a finished build won't start with any other ROM.
 
@@ -140,6 +144,39 @@ It isn't signed, so Windows may warn about an unknown publisher: choose **More i
 </details>
 
 `gen/`, `build/`, `dist/` and the app are all made from your ROM. Git ignores them, and they stay on your computer.
+
+## 🎨 Changing the app icon
+
+Multivania comes with a placeholder icon. To use your own:
+
+1. **Make a square PNG image**, ideally **1024 × 1024 pixels**. A transparent background, or one with rounded corners,
+   looks best on macOS.
+2. **Name it `icon.png`** and put it in the **`icon`** folder (next to `icon/README.md`):
+   ```
+   icon/
+   ├── README.md
+   └── icon.png    ← your image
+   ```
+3. **Rebuild** (`./build.sh` on macOS, or `./build_sdl.sh windows SDL2-2.30.9` for Windows). The build turns the PNG
+   into the right icon file for each system:
+   - **macOS:** with the `sips` and `iconutil` tools that come with macOS. Nothing to install.
+   - **Windows:** with Python's Pillow (`pip install pillow`) or ImageMagick, whichever is installed.
+   - **Linux:** the Linux build has no app icon of its own; your desktop shows its default.
+4. **On macOS,** if the Dock or Finder still shows the old icon, drag the old app to the Trash, then open the new one.
+   macOS caches icons.
+
+<details>
+<summary>More icon options</summary>
+
+- **Ready-made icon files:** put `AppIcon.icns` (macOS) and/or `multivania.ico` (Windows) in `icon/` instead. They
+  are used as they are and take priority over `icon.png`.
+- **An icon just for you:** put your files in `mac/local/` instead of `icon/`. Git ignores that folder, so the icon
+  is only used by your own builds and is never uploaded, which is right for artwork you can't share, such as box art.
+- **Order the builds look in** (the first one found wins): `mac/local/` → `icon/AppIcon.icns` or `icon/multivania.ico`
+  → `icon/icon.png` → the placeholder in `mac/icon/`.
+- **Sharing your icon:** anything in `icon/` is uploaded with the project, so only commit artwork you made yourself or
+  have the right to share (not the game's box art, logo or sprites).
+</details>
 
 ## ❓ FAQ
 
@@ -263,7 +300,6 @@ rights to, the game, its ROM, or the translation and co-op hack it builds on.
 The default app icon and the banner are original drawings, made by `tools/mkicon.py` and `tools/mkbanner.py`.
 </details>
 
-<<<<<<< HEAD
 ## 🙏 Credits
 
 - **[Castlevania Co-Op](https://www.romhacking.net/hacks/10140/) by MateriaShrine:** the two-player hack that
@@ -271,11 +307,3 @@ The default app icon and the banner are original drawings, made by `tools/mkicon
 - **The Portuguese translation**, credited on its title screen to Pedro Monteiro / Nintendo Web Source.
 - **The [NESdev community](https://www.nesdev.org/wiki/)** for its NES hardware documentation.
 - **[SDL](https://www.libsdl.org/)** and **[GNU FreeFont](https://savannah.gnu.org/projects/freefont/)**.
-=======
-## Credits
-- Credit MateriaShrine for the co-op hack
-- The Portuguese translation, credited on its title screen to Pedro Monteiro / Nintendo Web Source.
-- The two-player co-op hack that Multivania builds its extra players on: [Castlevania Co-Op](https://www.romhacking.net/hacks/10140/) by MateriaShrine.
-- The NES hardware documentation of the [NESdev community](https://www.nesdev.org/wiki/).
-- [SDL](https://www.libsdl.org/) and [GNU FreeFont](https://savannah.gnu.org/projects/freefont/).
->>>>>>> feecb1b0ea734244b582540b642f7807c3f32087

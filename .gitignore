@@ -1,8 +1,10 @@
 # Nothing from the game may be committed. Everything below is either the ROM itself,
 # made from it, or a personal build that contains it.
 
-# your ROM (every player supplies their own)
-rom/
+# your ROM (every player supplies their own). The rom/ folder itself is kept, with only its README,
+# so it's there when you download the project: everything you put in it stays private.
+rom/*
+!rom/README.md
 *.nes
 *.NES
 *.fds
