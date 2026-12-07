@@ -10,7 +10,7 @@ cd "$(dirname "$0")"
 T=${1:-linux}
 [ -f rom/cv.nes ] || { echo "Missing rom/cv.nes: put your own copy of the patched ROM there (see \"Getting the ROM\" in README.md)."; exit 1; }
 SHA=$(python3 -c "import hashlib,sys; print(hashlib.sha1(open(sys.argv[1],'rb').read()[16:]).hexdigest())" rom/cv.nes)
-if ! grep -q "$SHA" gen/cv_tables.c 2>/dev/null; then   # first build, or a different ROM than last time
+if ! grep -q "$SHA" gen/cv_tables.c 2>/dev/null || [ tools/recomp.py -nt gen/cv_tables.c ]; then   # first build, a different ROM, or a newer recompiler
   python3 tools/recomp.py rom/cv.nes gen tools/profile_t2.txt || exit 1
 fi
 OBJ=build/$T; OUT=dist/$T

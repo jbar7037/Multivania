@@ -190,6 +190,7 @@ HOOKS = {
     (8, 0x802C): ('xp_hook_p1_camera', True),   # player 1 may not scroll away from anyone at the edge
     (8, 0x85A5): ('xp_hook_scroll_ok', True),   # same rule for players 2-4, one push per frame
     (8, 0x8214): ('xp_hook_leader', True),      # player 1 down: follow / respawn on any living player
+    (8, 0x82A5): ('xp_hook_p1_revive', True),   # player 1 comes back (timer, or the area changed): not while he is out
     (8, 0x83FB): ('xp_hook_respawn_wait', True),# players 2-4 wait to respawn while player 1 is down
     (6, 0xBAA7): ('xp_hook_p1_death', True),    # player 1 dies: carry on while anyone is alive
     (8, 0x852B): ('xp_hook_p2_transition', True), # players 2-4 may take stairs/doors to another area

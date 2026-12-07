@@ -37,7 +37,7 @@ Menu shortcuts: ⌘P pause, ⌘R reset, ⌘S quick save, ⌘L quick load (both u
 
 Settings ▸ Players ▸ Players: "Up to 6" or "Up to 8". Players 5-8 join like 3 and 4, by pressing Start on their own controller (Automatic gives controller N to player N; keyboard keys for players 5-8 start unbound, assign them under Controls). They run through the same hack player-2 routine as players 3 and 4, so they have everything those players have.
 
-The HUD switches to compact blocks, 64 pixels wide: `P5-3` (player and lives) with a three-cell health bar, and hearts with double/triple shot underneath (`WAIT nn` while down, `START` to join or continue). With six players, players 1 and 2 keep their full blocks at the top and players 3-6 share the bottom row. With eight, players 1-4 are at the top and 5-8 at the bottom. Choosing fewer players again sends the extra ones out.
+The HUD switches to compact blocks, 64 pixels wide: `P5-3` (player and lives) with a three-cell health bar, and hearts with double/triple shot underneath (`WAIT nn` while down, `START` to join, `OUT` when out of lives). With six players, players 1 and 2 keep their full blocks at the top and players 3-6 share the bottom row. With eight, players 1-4 are at the top and 5-8 at the bottom. Choosing fewer players again sends the extra ones out.
 
 Measured in busy rooms with all eight players: no lagged game frames, about 0.7 ms of Mac CPU time per frame. The catch is gameplay: anyone at a screen edge holds the screen, so with eight players the camera stops more often.
 
@@ -45,14 +45,14 @@ Measured in busy rooms with all eight players: no lagged game frames, about 0.7 
 
 **Save states.** The States menu has nine save slots. Save to Slot and Load from Slot list each slot with the stage, when it was saved, and a small picture of the moment. Quick Save and Quick Load (⌘S / ⌘L) use the slot you last saved to or loaded from. Show Save Folder opens `~/Library/Application Support/Multivania/States`. A save from a different version of the port won't load (the Mac beeps). The single quick save from earlier versions becomes slot 1.
 
-In TWO PLAYERS mode, players 2 (green), 3 (blue) and 4 (purple) join at any time during a stage by pressing Start. Until then their HUD spot shows `PUSH START`. Player 2 waiting to join is held as a downed player whose respawn never comes: off screen, not holding the camera, not chased, and not lending lives. Pressing Start lets the hack's own respawn put them on player 1. Out of lives, Start brings them back with three. A new game from the title screen starts with player 2 out again.
+In TWO PLAYERS mode, players 2 (green), 3 (blue) and 4 (purple) join at any time during a stage by pressing Start. Until then their HUD spot shows `PUSH START`. Player 2 waiting to join is held as a downed player whose respawn never comes: off screen, not holding the camera, not chased, and with no lives of their own until they join. Pressing Start lets the hack's own respawn put them on player 1, with three lives. A new game from the title screen starts with player 2 out again.
 
 All four players share one HUD style, drawn with the game's own status-bar font, health-bar cells, heart and subweapon icons. Players 1 and 2 sit in the top bar; players 3 and 4 run along the bottom edge. The game's time and stage line is gone. While the timer is on and under 60, a red `TIME nn` shows under the player 1 and 2 bars (blinking under 30), unless a boss bar is up:
 
     P1-03 ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮ [icon]        lives, health bar, subweapon
           ♥-05 II                        hearts, double/triple shot
 
-When a player is down, the hearts row shows a `WAIT nn` respawn countdown. When they're out of lives, it shows `PUSH START`. Sprites are clipped at the edges of both HUD bands, so a player who falls into a pit disappears behind them instead of drawing over them.
+When a player is down, the hearts row shows a `WAIT nn` respawn countdown. When they're out of lives, it shows `GAME OVER` until the next checkpoint. Sprites are clipped at the edges of both HUD bands, so a player who falls into a pit disappears behind them instead of drawing over them.
 
 During a boss fight a `BOSS` health bar appears under the player 1 and 2 bars. Turn it off with View ▸ Show Boss Health (⇧⌘B) or the checkbox in Settings ▸ Display.
 
@@ -77,7 +77,8 @@ This HUD stays up through the stage intro, room and stage changes, and checkpoin
 - **Enemies.** Enemies chase the nearest living player of all four.
 - **Downed players don't hold the camera.** A player who goes down stops counting for the camera until they respawn, so the others can keep moving the screen.
 - **Death.** When player 1 goes down, the game carries on as long as anyone is still up. The invisible stand-in follows player 2, or player 3 or 4 if player 2 is down too, and player 1 respawns on them. Everyone goes back to the checkpoint only when all four are down. Downed players 3 and 4 come back with everyone else.
-- **Lives.** If player 1 runs out, they borrow a life from the teammate with the most spares, so the game only ends when the whole team is out. A player 3 or 4 with no lives left can press Start to jump back in.
+- **Lives.** Everyone has their own lives, and nobody can take anyone else's. A player who loses their last life is out: they stay down (the HUD shows `GAME OVER`) while the rest of the team carries on, including player 1.
+- **Checkpoints.** Out players come back at the next checkpoint with three spare lives: when the team reaches the next stage section, or when everyone is down and the game goes back to the last checkpoint. The game only ends (GAME OVER, with Continue) when the whole team is out of lives.
 - **Item drops.** A whip upgrade drops if any player can still use one. A subweapon drops unless every player already holds it.
 
 The game only knows how to draw one extra player, so the port draws players 3 and 4 itself, from their own saved state, with the same sprite data and in new colors.
@@ -128,6 +129,7 @@ Put a square `icon.png` (1024 × 1024) in `icon/` and rebuild: the build makes t
 
 ## Improvements over the original
 
+- **Out until the next checkpoint:** a player who runs out of lives stays down until the next checkpoint and then comes back with their lives. Nobody borrows lives from teammates any more, and Start no longer brings an out player straight back.
 - **Any survivor keeps the game going:** in the six- and eight-player modes, the game now carries on while any player is up. Before, only players 2-4 counted, so with players 1-4 down the game went back to the checkpoint even if player 5 (or 6-8) was still alive.
 - **Held keys no longer freeze the game:** with players 5-8 mapped to keys, holding a key wrote past the end of a four-player key table and stalled the game until it was released. Fixed (the table now has room for all eight players).
 

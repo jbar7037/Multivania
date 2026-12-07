@@ -37,7 +37,7 @@ together with this project's own runtime, a stand-in for the console's graphics 
 | | |
 |---|---|
 | 🖥️ **Native everywhere** | Real apps for macOS (Apple Silicon), Windows and Linux. No emulator, no ROM loader menus. |
-| 👥 **Up to 8-player co-op** | 4 players as standard, 6 or 8 as an experimental option, each with their own controller, colour and health bar. Anyone still standing keeps the game going. |
+| 👥 **Up to 8-player co-op** | 4 players as standard, 6 or 8 as an experimental option, each with their own controller, colour and health bar. Anyone still standing keeps the game going, and players who run out of lives return at the next checkpoint. |
 | ⚡ **No slowdown, no flicker** | Busy rooms no longer lag and sprites don't flicker. Both can be turned back on for the original feel. |
 | 💾 **Save states with pictures** | Nine slots, each showing where you saved, plus quick save and load hotkeys. |
 | 🎮 **Remap everything** | Two keyboard keys and two controller buttons per action, per player. Xbox, PlayStation, Switch Pro and most other pads work. |
@@ -201,10 +201,14 @@ Portuguese translation (see [Getting the ROM](#-getting-the-rom)); the build ref
 </details>
 
 <details>
-<summary><b>How do players 2–8 join?</b></summary>
+<summary><b>How do players 2–8 join, and what happens when someone runs out of lives?</b></summary>
 
 Press **Start** on that player's controller (or their Start key) during a stage. Players 5–8 need the 6- or
-8-player mode, which you can choose in **Settings ▸ Players**. More in the [guide](docs/GUIDE.md#four-player-co-op).
+8-player mode, which you can choose in **Settings ▸ Players**.
+
+A player who loses their last life sits out (their HUD shows GAME OVER) while the others carry on, and comes back
+with fresh lives at the next checkpoint. The game is over only when the whole team is out. More in the
+[guide](docs/GUIDE.md#four-player-co-op).
 </details>
 
 <details>
@@ -314,14 +318,3 @@ The default app icon and the banner are original drawings, made by `tools/mkicon
 - **The Portuguese translation** (optional), credited on its title screen to Pedro Monteiro / Nintendo Web Source.
 - **The [NESdev community](https://www.nesdev.org/wiki/)** for its NES hardware documentation.
 - **[SDL](https://www.libsdl.org/)** and **[GNU FreeFont](https://savannah.gnu.org/projects/freefont/)**.
-<<<<<<< HEAD
-=======
-<<<<<<< HEAD
-=======
-## Credits
-- Credit MateriaShrine for the co-op hack
-- The Portuguese translation, credited on its title screen to Pedro Monteiro / Nintendo Web Source.
-- The two-player co-op hack that Multivania builds its extra players on: [Castlevania Co-Op](https://www.romhacking.net/hacks/10140/) by MateriaShrine.
-- The NES hardware documentation of the [NESdev community](https://www.nesdev.org/wiki/).
-- [SDL](https://www.libsdl.org/) and [GNU FreeFont](https://savannah.gnu.org/projects/freefont/).
->>>>>>> 29fe90c1ab213f217197fd564aadb398b071f4fa

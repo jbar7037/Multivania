@@ -71,6 +71,11 @@ static xplayer xp[MAXX];
 int nes_max_players = 4;                   /* 4, 6 or 8 (Settings ▸ Gameplay) */
 static int nx(void) { int n = nes_max_players - 2; return n < 2 ? 2 : n > MAXX ? MAXX : n; }
 static int p2_joined, p2_start_prev;      /* player 2 has pressed Start to join (TWO PLAYERS mode) */
+/* Player 1 is out of lives and stays down until the next checkpoint. Kept in an unused byte
+   of cartridge RAM (nothing in the game or the hack uses $7FE8) so save states keep it. */
+#define P1_OUT 0x7FE8
+static int p1_out(void) { return rt_sram_read(P1_OUT) != 0; }
+static void set_p1_out(int v) { rt_sram_write(P1_OUT, (uint8_t)(v != 0)); }
 static unsigned frame_no;
 int xp_call_failures, xp_scroll_moves;
 
@@ -85,6 +90,8 @@ static uint8_t game_order(uint8_t b) {
 static int present(uint8_t dead, uint8_t y) { return !dead && y && y != 0xF4; }
 static int any_joined(void);
 static int p2_alive_live(void);
+static int team_has_lives(void);
+static int first_extra_alive(void);
 
 static void swap_ctx(xplayer *p) {
     for (unsigned r = 0; r < NRANGES; r++)
@@ -297,6 +304,10 @@ int xp_hook_scroll_ok(void) {
    too. If player 2 is down but any of players 3-8 is up, run the same logic with that
    player standing in for player 2. */
 int xp_hook_leader(void) {
+    /* With nobody up, the hack adds a life to player 1 and runs the game's own death, which
+       takes it back off: so it always restarts from the checkpoint. If the whole team is
+       out of lives, leave it nothing to take: that death is then a game over. */
+    if (p1_out() && !team_has_lives() && !p2_alive_live() && first_extra_alive() < 0) ram[0x2A] = 0;
     if (!any_joined() || p2_alive_live()) return 0;
     int k = first_extra_alive();                           /* any of players 3-8 */
     if (k < 0) return 0;                                   /* nobody left: the hack's checkpoint restart */
@@ -307,35 +318,49 @@ int xp_hook_leader(void) {
     return 1;
 }
 
-/* bank 8 $83FB: players 2-4 respawn on player 1, so they wait while he is down. */
-int xp_hook_respawn_wait(void) {
-    if (!any_joined()) return 0;
-    if (rt_sram_read(0x60BB)) { pc = 0x83F5; return 1; }
-    return 0;
-}
-
-/* Spare lives: player 1 can borrow one from whichever teammate has the most. */
-static int borrow_life(void) {
-    int best = -2, most = 0;
-    if ((p2_joined || !two_player_mode()) && !rt_sram_read(0x6033) && rt_sram_read(0x6028) > most) { best = -1; most = rt_sram_read(0x6028); }
-    for (int k = 0; k < nx(); k++)
-        if (xp[k].joined && !xp[k].ctx[0x33] && xp[k].ctx[0x28] > most) { best = k; most = xp[k].ctx[0x28]; }
-    if (best == -2) return 0;
-    if (best == -1) rt_sram_write(0x6028, (uint8_t)(most - 1));
-    else xp[best].ctx[0x28]--;
+/* bank 8 $82A5: the hack brings player 1 back: his respawn countdown ran out, or the area
+   changed (stairs, a door) while he was down. While he is out of lives he stays out until
+   the next checkpoint: note the new area, and carry on following whoever is up, invisible
+   ($8281: the hack's own "follow" path). */
+int xp_hook_p1_revive(void) {
+    if (!p1_out()) return 0;
+    rt_sram_write(0x60BE, ram[0x28]); rt_sram_write(0x60BF, ram[0x46]);
+    pc = 0x8281;
     return 1;
 }
 
+/* bank 8 $83FB: players 2-4 respawn on player 1, so they wait while he is down. */
+int xp_hook_respawn_wait(void) {
+    if (!any_joined()) return 0;
+    if (rt_sram_read(0x60BB) && !p1_out()) { pc = 0x83F5; return 1; }   /* player 1 out: don't wait for him */
+    return 0;
+}
+
+/* Does anyone on the team still have lives (up, or down and waiting to respawn)? */
+static int team_has_lives(void) {
+    if (two_player_mode() && p2_joined && !rt_sram_read(0x6033)) return 1;
+    for (int k = 0; k < nx(); k++) if (xp[k].joined && !xp[k].ctx[0x33]) return 1;
+    return 0;
+}
+
 /* bank 6 $BAA7: player 1 just died. The hack carries on (player 1 waits to respawn)
-   only while player 2 is up and player 1 has a spare life; otherwise it restarts
-   from the checkpoint or ends the game. Now: carry on while anyone is up, and
-   borrow a teammate's life if player 1 has none to spare. */
+   only while player 2 is up and player 1 has a spare life; otherwise it restarts from
+   the checkpoint or ends the game. Now, with any teammate in:
+   - while anyone else is up, the game carries on. With a spare life player 1 respawns
+     as usual; on his last life he is out, and stays down until the next checkpoint,
+     where he comes back with his lives;
+   - if nobody else is up, everyone goes back to the checkpoint, as long as somebody
+     still has lives. The game ends only when the whole team is out.
+   Nobody takes anyone else's lives. */
 int xp_hook_p1_death(void) {
-    if (!any_joined() || (rt_sram_read(0x607D) | rt_sram_read(0x60B9))) return 0;
+    if (!(any_joined() || p2_joined) || !two_player_mode()) return 0;
     if (!(ram[0x42] | ram[0x43])) return 0;                /* time ran out: the hack's rules */
-    if (!p2_alive_live() && first_extra_alive() < 0) return 0;   /* everyone down (players 2-8): checkpoint */
-    if (ram[0x2A] >= 2) ram[0x2A]--;
-    else if (!borrow_life()) return 0;                     /* no spare lives anywhere */
+    int last = ram[0x2A] < 2;
+    if (!p2_alive_live() && first_extra_alive() < 0) {      /* nobody else up: the hack's restart */
+        if (last && team_has_lives()) { set_p1_out(1); ram[0x2A] = 2; }   /* ... not a game over */
+        return 0;
+    }
+    if (last) set_p1_out(1); else ram[0x2A]--;
     rt_sram_write(0x60BB, 1);
     pc = 0xCC3D;
     return 1;
@@ -349,18 +374,20 @@ int xp_hook_p1_death(void) {
    whip, subweapon and controller. Here player 2 (or 3/4) is in Simon's RAM and player 1
    in player 2's PRG-RAM copy, so writing that copy moves player 1. */
 int xp_transitions;
-static int p1_up(void);
-int xp_hook_p2_transition(void) {
-    if (p1_up()) {                                           /* player 1 is up (a downed one follows anyway) */
-        static const uint16_t live[] = { 0x31C, 0x354, 0x38C, 0x3A8, 0x450, 0x46C, 0x488, 0x4A4, 0x4C0, 0x4DC,
+/* A player's stance: where Simon's RAM keeps it, and where a player-2 style copy keeps it */
+static const uint16_t stance_live[] = { 0x31C, 0x354, 0x38C, 0x3A8, 0x450, 0x46C, 0x488, 0x4A4, 0x4C0, 0x4DC,
                                          0x4F8, 0x514, 0x530, 0x54C, 0x568, 0x584,
                                          0x31D, 0x31E, 0x339, 0x33A, 0x355, 0x356, 0x38D, 0x38E, 0x451, 0x452,
                                          0x3D, 0x3E, 0x3F, 0x40, 0x41, 0x47, 0x142, 0x143, 0x159, 0x370 };
-        static const uint16_t copy[] = { 0x6040, 0x6046, 0x6049, 0x604C, 0x604F, 0x6052, 0x6055, 0x6058, 0x605B, 0x605E,
+static const uint16_t stance_copy[] = { 0x6040, 0x6046, 0x6049, 0x604C, 0x604F, 0x6052, 0x6055, 0x6058, 0x605B, 0x605E,
                                          0x6061, 0x6064, 0x6067, 0x606A, 0x606D, 0x6070,
                                          0x6041, 0x6042, 0x6044, 0x6045, 0x6047, 0x6048, 0x604A, 0x604B, 0x6050, 0x6051,
                                          0x6007, 0x6008, 0x6009, 0x600A, 0x600B, 0x600D, 0x6010, 0x6011, 0x6012, 0x6013 };
-        for (unsigned k = 0; k < sizeof live / sizeof live[0]; k++) rt_sram_write(copy[k], ram[live[k]]);
+static int p1_up(void);
+static int p1_leads_or_out(void);
+int xp_hook_p2_transition(void) {
+    if (p1_leads_or_out()) {                                           /* player 1 is up (a downed one follows anyway) */
+        for (unsigned k = 0; k < sizeof stance_live / sizeof stance_live[0]; k++) rt_sram_write(stance_copy[k], ram[stance_live[k]]);
         xp_transitions++;
         pc = 0x854F;                                         /* keep the new game state */
         return 1;
@@ -372,12 +399,33 @@ int xp_hook_p2_transition(void) {
    leaving the screen up or down stairs skip player 2 (BIT $6024 / BMI). Run the real
    checks for players 2-4 too; the room change that follows is handed to player 1 above. */
 static int p1_up(void) { return !rt_sram_read(0x60BB) && ram[0x46C] != 0x08; }
+/* ... or out of lives: then nobody would be able to take stairs or doors until the next
+   checkpoint, and a teammate walking off the screen at a staircase would die */
+static int p1_leads_or_out(void) { return p1_up() || (p1_out() && rt_sram_read(0x60BB)); }
+/* While player 1 is out, a teammate reaching the door doesn't open it. The door check is
+   run as a test (and everything it changed put back): if this player is at the door,
+   player 1 comes back on them at the end of the frame (door_revive), and on the next
+   frame his own door check opens it, exactly like a door in normal co-op. */
+extern uint8_t nes_call_carry;
+static int door_pending = -2;                              /* -2: none, -1: player 2, 0-5: players 3-8 */
 int xp_hook_door(void) {
-    if (!(rt_sram_read(0x6024) & 0x80) || !p1_up()) return 0;
+    if (!(rt_sram_read(0x6024) & 0x80) || !p1_leads_or_out()) return 0;
+    if (p1_out() && rt_sram_read(0x60BB)) {
+        static uint8_t keep_ram[0x800], keep_sram[0x100];
+        memcpy(keep_ram, ram, sizeof keep_ram);
+        for (int a = 0; a < 0x100; a++) keep_sram[a] = rt_sram_read((uint16_t)(0x6000 + a));
+        nes_call(0xBBC6, A, X, Y, 6);                      /* the real door check */
+        int at_door = nes_call_carry;
+        memcpy(ram, keep_ram, sizeof keep_ram);
+        for (int a = 0; a < 0x100; a++) rt_sram_write((uint16_t)(0x6000 + a), keep_sram[a]);
+        if (at_door && ram[0x18] == 0x05 && door_pending == -2) door_pending = cur_turn;
+        cyc += 6; pc = 0xBBE6;                             /* CLC / RTS: no door for this player */
+        return 1;
+    }
     cyc += 6; pc = 0xBBC6; return 1;
 }
 int xp_hook_stairs_exit(void) {
-    if (!(rt_sram_read(0x6024) & 0x80) || !p1_up()) return 0;
+    if (!(rt_sram_read(0x6024) & 0x80) || !p1_leads_or_out()) return 0;
     if (dragged_on_stairs[cur_turn >= 0 ? cur_turn : DRAG_P2]) return 0;   /* off the real stairs: the hack's rule (back to player 1) */
     cyc += 6; pc = 0xBBED; return 1;
 }
@@ -639,7 +687,7 @@ static void draw_band(int x, int y0, const hud_info *h) {
         hud_tile(x + 40 + t * 8, y0, k >= 2 ? 0xDA : k == 1 ? 0xF0 : 0xDB, pal_bar, 1);
     }
     if (h->down) {
-        if (h->out) { if ((frame_no / 30) & 1) hud_text(x, y1, "PUSH START", pal_text, 0); }
+        if (h->out) hud_text(x, y1, "GAME OVER", pal_text, 0);
         else {
             strcpy(buf, "WAIT "); two_digits(buf + 5, h->wait_frames / 60 + 1);
             hud_text(x + 40, y1, buf, pal_text, 0);
@@ -678,7 +726,7 @@ static void draw_compact(int x, int y0, const hud_info *h) {
         hud_tile(x + 32 + t * 8, y0, k >= 2 ? 0xDA : k == 1 ? 0xF0 : 0xDB, pal_bar, 1);
     }
     if (h->down) {
-        if (h->out) { if ((frame_no / 30) & 1) hud_text(x, y1, "START", pal_text, 0); }
+        if (h->out) hud_text(x, y1, "OUT", pal_text, 0);
         else { strcpy(buf, "WAIT"); two_digits(buf + 4, h->wait_frames / 60 + 1); hud_text(x, y1, buf, pal_text, 0); }
         return;
     }
@@ -709,6 +757,7 @@ static void info_from_copy(hud_info *h, const uint8_t *c, int number, int hue) {
 #define HUE_P4 main_colour(3)
 
 int nes_show_boss_bar = 1;             /* set by the front end (Settings) */
+int nes_start_stage = 0;               /* testing only: see stage_loader() */
 int nes_no_timer = 0;                  /* "No time limit": the stage timer neither counts down nor shows */
 
 /* bank 0 $BD6F: the sprite builder is about to draw object X. The whip (objects 1
@@ -880,7 +929,7 @@ static void draw_top_hud(void) {
         h->number = 1; h->hue = HUE_P1;
         h->lives = ram[0x2A] ? ram[0x2A] - 1 : 0;          /* the game shows its count minus the life in play */
         h->hp = ram[0x45]; h->hearts = ram[0x71]; h->mul = ram[0x64]; h->sub = ram[0x15B];
-        h->down = rt_sram_read(0x60BB) != 0; h->out = 0;
+        h->down = rt_sram_read(0x60BB) != 0; h->out = h->down && p1_out();
         h->wait_frames = rt_sram_read(0x60BC) | rt_sram_read(0x60BD) << 8;
         uint8_t c2[0x80];
         for (int k = 0; k < 0x80; k++) c2[k] = rt_sram_read((uint16_t)(0x6000 + k));
@@ -985,9 +1034,9 @@ static void outline_players(int top, int bottom) {
 
 /* ------------------------------------------------------------------ player 2 joins with Start
    In TWO PLAYERS mode player 2 now joins like players 3 and 4: until they press Start
-   they are held as a downed player whose respawn never comes (off screen, not holding
-   the camera, not a target). Start lets the hack's own respawn put them on player 1.
-   Out of lives, Start brings them back with three. */
+   they are held as a downed player with no lives whose respawn never comes (off screen,
+   not holding the camera, not a target, and not keeping the game going). Start lets the hack's own respawn put them on player 1.
+   Out of lives, they stay down until the next checkpoint (checkpoint_revive). */
 uint8_t rt_pad(int i);
 static void p2_join_rules(void) {
     if (ram[0x18] < 0x04) { p2_joined = 0; return; }       /* title screen: a new game starts with player 2 out */
@@ -999,22 +1048,85 @@ static void p2_join_rules(void) {
         rt_sram_write(0x6025, 1);                          /* down ... */
         rt_sram_write(0x6026, 0x58); rt_sram_write(0x6027, 0x02);   /* ... with a respawn that never comes */
         rt_sram_write(0x6046, 0xF4);                       /* parked off screen */
-        rt_sram_write(0x6033, 0);
-        if (rt_sram_read(0x6028) == 0) rt_sram_write(0x6028, 3);
+        /* ... and out of lives. If they had lives in reserve, the hack would refuse to end
+           the game when player 1 runs out: it hands the game to player 2 instead, which
+           brought back the old HUD, spawned player 2 uninvited and then froze. */
+        rt_sram_write(0x6033, 1);
+        rt_sram_write(0x6028, 0);
         if (start && playing && !rt_sram_read(0x60BB)) {   /* join on player 1 (who must be up) */
             p2_joined = 1;
+            rt_sram_write(0x6033, 0); rt_sram_write(0x6028, 3);   /* in with three lives */
             rt_sram_write(0x6026, 0); rt_sram_write(0x6027, 0);
         }
-    } else if (start && playing && rt_sram_read(0x6025) && rt_sram_read(0x6033) && !rt_sram_read(0x60BB)) {
-        rt_sram_write(0x6033, 0); rt_sram_write(0x6028, 3);    /* out of lives: back in with three */
-        rt_sram_write(0x6026, 0); rt_sram_write(0x6027, 0);
     }
+}
+
+/* ------------------------------------------------------------------ checkpoints
+   Players who ran out of lives come back at the next checkpoint (a new stage section, or
+   everyone going back to one) with their lives restored: three spare lives each. */
+static void checkpoint_revive(void) {
+    if (p1_out()) {
+        set_p1_out(0);
+        ram[0x2A] = 4;                                     /* the game counts the life in play: shows 03 */
+        if (rt_sram_read(0x60BB)) { rt_sram_write(0x60BC, 1); rt_sram_write(0x60BD, 0); }   /* respawn now */
+    }
+    if (two_player_mode() && p2_joined && rt_sram_read(0x6033)) {
+        rt_sram_write(0x6033, 0); rt_sram_write(0x6028, 3);
+        rt_sram_write(0x6026, 0); rt_sram_write(0x6027, 0);   /* the hack's respawn puts them on player 1 */
+    }
+    for (int i = 0; i < nx(); i++)
+        if (xp[i].joined && xp[i].ctx[0x33]) {
+            xp[i].ctx[0x33] = 0; xp[i].ctx[0x28] = 3;
+            xp[i].ctx[0x26] = 0; xp[i].ctx[0x27] = 0;
+        }
+}
+
+/* A teammate reached the door to the next section while player 1 was out. The door leads
+   to a new checkpoint, so player 1 comes back now, with his lives, standing where that
+   teammate is; next frame his own door check opens the door, and everyone comes through
+   with him as usual. (A door opened by a teammate while he was out walked nobody through
+   it: the teammate was left behind and died, and player 1 reappeared in the wrong place.) */
+static void door_revive(int by) {
+    const uint8_t *src = NULL;
+    uint8_t c2[0x80];
+    if (by >= 0 && by < nx() && xp[by].joined) src = xp[by].ctx;
+    else { for (int k = 0; k < 0x80; k++) c2[k] = rt_sram_read((uint16_t)(0x6000 + k)); src = c2; }
+    for (unsigned k = 0; k < sizeof stance_live / sizeof stance_live[0]; k++) ram[stance_live[k]] = src[stance_copy[k] - 0x6000];
+    ram[0x45] = 0x40;                                      /* full health */
+    ram[0x5B] = 0x60;                                      /* as the hack's own respawn does */
+    rt_sram_write(0x60BB, 0); rt_sram_write(0x60BC, 0); rt_sram_write(0x60BD, 0);
+    set_p1_out(0);
+    ram[0x2A] = 4;
+}
+
+/* ------------------------------------------------------------------ the stage loader (testing only)
+   Used by the headless test harness (CV_START) to start new games at any of the 18 stages;
+   it was a player setting but was taken out of the apps (they always leave it at 0). When a new game's intro ends and the first stage is about to load (mode
+   $04 -> $05/$00), the stage number is changed and the game is sent through its own
+   checkpoint restart (mode $06), which knows every stage's start area and position. That
+   restart takes a life, so it's given back once the stage is up. */
+static void stage_loader(void) {
+    static uint8_t prev_mode;
+    static int give_life_back;
+    if (nes_start_stage > 0 && nes_start_stage < 18 && prev_mode == 0x04 && ram[0x18] == 0x05 && ram[0x19] == 0x00) {
+        ram[0x28] = (uint8_t)nes_start_stage;
+        ram[0x18] = 0x06; ram[0x19] = 0x06;               /* the game's checkpoint restart */
+        give_life_back = 1;
+    }
+    if (give_life_back && ram[0x18] == 0x05 && ram[0x19] == 0x06) { ram[0x2A] = 4; give_life_back = 0; }
+    prev_mode = ram[0x18];
 }
 
 /* ------------------------------------------------------------------ per frame (at vblank) */
 static int restart_seen;
 void xp_frame(void) {
     frame_no++;
+    stage_loader();
+    if (ram[0x18] < 0x04 || ram[0x18] == 0x0D) set_p1_out(0);   /* title screen, game over: start fresh */
+    if (door_pending != -2) {
+        if (p1_out() && rt_sram_read(0x60BB) && ram[0x18] == 0x05) door_revive(door_pending);
+        door_pending = -2;
+    }
     apply_player_colours(two_player_mode());
     if (two_player_mode()) p2_join_rules();
     if (ram[0x18] == 0x06) restart_seen = 1;              /* checkpoint restart in progress */
@@ -1028,11 +1140,13 @@ void xp_frame(void) {
         /* everyone went back to the checkpoint: downed players 3/4 come back with them
            (zeroing the respawn timer lets the hack's own respawn put them on player 1) */
         restart_seen = 0;
+        checkpoint_revive();
         for (int i = 0; i < nx(); i++)
             if (xp[i].joined && xp[i].ctx[0x25] && !xp[i].ctx[0x33]) { xp[i].ctx[0x26] = 0; xp[i].ctx[0x27] = 0; }
     }
+    if (p1_out() && rt_sram_read(0x60BB)) { rt_sram_write(0x60BC, 0x58); rt_sram_write(0x60BD, 0x02); }   /* stays down */
     clip_top = rt_split_line() >= 0 ? rt_split_line() + 2 : 0;
-    if (ram[0x28] != last_stage) hint_frames = 300;
+    if (ram[0x28] != last_stage) { hint_frames = 300; checkpoint_revive(); }   /* a new stage section */
     last_stage = ram[0x28];
     if (hint_frames > 0) hint_frames--;
 
@@ -1044,7 +1158,6 @@ void xp_frame(void) {
         p->start_prev = btn & BTN_START;
         if (start) {
             if (!p->joined) { spawn(p); p->joined = 1; p->prev = game_order(btn); }
-            else if (p->ctx[0x25] && p->ctx[0x33]) spawn(p);      /* out of lives: Start to continue */
         }
     }
     if (ram[0x19] == 0x06)
@@ -1062,11 +1175,11 @@ void xp_debug_set(int i, int a, int v) { xp[i].ctx[a - 0x6000] = (uint8_t)v; }
 void xp_debug_unjoin(void) { for (int i = 0; i < MAXX; i++) xp[i].joined = 0; }
 void xp_debug_kill(void) { for (int i = 0; i < MAXX; i++) if (xp[i].joined) xp[i].ctx[0x0C] = 0; }
 void xp_debug(int fr) {
-    printf("F%d P1hp=%d P2hp=%d P1 x=%d P2 x=%d y=%d frame=%02X scroll=%02X%02X p2scr=%02X%02X\n", fr, ram[0x45], rt_sram_read(0x600C), ram[0x38C], rt_sram_read(0x6049), rt_sram_read(0x6046), rt_sram_read(0x6040), ram[0x2F], ram[0x2E], rt_sram_read(0x6016), rt_sram_read(0x6015));
+    printf("F%d P1hp=%d P2hp=%d P1 x=%d P2 x=%d y=%d frame=%02X scroll=%02X%02X p2scr=%02X%02X p2st=%02X p2in=%02X\n", fr, ram[0x45], rt_sram_read(0x600C), ram[0x38C], rt_sram_read(0x6049), rt_sram_read(0x6046), rt_sram_read(0x6040), ram[0x2F], ram[0x2E], rt_sram_read(0x6016), rt_sram_read(0x6015), rt_sram_read(0x6052), rt_pad(1));
     for (int i = 0; i < MAXX; i++) {
         const uint8_t *c = xp[i].ctx;
         if (xp[i].joined) printf("W%d P%d world=%d screen=%d scroll=%d\n", fr, i + 3, c[0x0A] | c[0x0B] << 8, c[0x49], ram[0x2E] | ram[0x2F] << 8);
-        if (xp[i].joined) printf("F%d P%d dead=%d hp=%d lives=%d hearts=%d x=%d y=%d frame=%02X state=%02X sub=%02X whip=%d stage=%02X/%02X\n",
-            fr, i + 3, c[0x25], c[0x0C], c[0x28], c[0x77], c[0x49], c[0x46], c[0x40], c[0x52], c[0x79], c[0x76], c[0x2B], c[0x2C]);
+        if (xp[i].joined) printf("F%d P%d dead=%d out=%d hp=%d lives=%d hearts=%d x=%d y=%d frame=%02X state=%02X sub=%02X whip=%d stage=%02X/%02X\n",
+            fr, i + 3, c[0x25], c[0x33], c[0x0C], c[0x28], c[0x77], c[0x49], c[0x46], c[0x40], c[0x52], c[0x79], c[0x76], c[0x2B], c[0x2C]);
     }
 }

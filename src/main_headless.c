@@ -47,7 +47,15 @@ int main(int argc, char **argv) {
     int bi = 0; uint8_t cur = 0;
     clock_t t0 = clock();
     { extern int nt_log; nt_log = getenv("CV_NTLOG") != 0; }
-    for (int fr = 0; fr < frames; fr++) {
+    int fr0 = 0;
+    if (getenv("CV_LOADSTATE")) {   /* "file:frame": start from a saved state, at that frame of the script */
+        char path[512]; int f = 0; strncpy(path, getenv("CV_LOADSTATE"), 511); path[511] = 0;
+        char *c = strrchr(path, ':'); if (c) { *c = 0; f = atoi(c + 1); }
+        FILE *sf = fopen(path, "rb"); size_t sz = nes_state_size(); uint8_t *sb = malloc(sz);
+        if (sf && fread(sb, 1, sz, sf) == sz) { nes_state_load(sb); fr0 = f; } else fprintf(stderr, "LOADSTATE failed\n");
+        if (sf) fclose(sf); free(sb);
+    }
+    for (int fr = fr0; fr < frames; fr++) {
         while (bi < nb && btn_frame[bi] <= fr) cur = (uint8_t)btn_val[bi++];
         nes_set_buttons(0, (getenv("CV_P2ONLY") || (getenv("CV_P1IDLE") && fr >= atoi(getenv("CV_P1IDLE")))) ? 0 : cur);
         if (getenv("CV_XRAND") && !(getenv("CV_UNJOIN") && fr >= atoi(getenv("CV_UNJOIN")))) {
@@ -63,13 +71,49 @@ int main(int argc, char **argv) {
                 nes_set_buttons(2 + k, b);
             }
         } if (getenv("CV_PAD2") || getenv("CV_P2ONLY")) nes_set_buttons(1, (getenv("CV_P2IDLE") && fr >= atoi(getenv("CV_P2IDLE"))) ? 0 : cur); if (getenv("CV_P3FROM")) { int from = atoi(getenv("CV_P3FROM")); nes_set_buttons(2, (uint8_t)((fr >= 1000 && fr < 1004) ? 8 : (fr >= from ? cur : 0))); } else if (getenv("CV_P3BTN")) { int pf = getenv("CV_P3PULSE") ? atoi(getenv("CV_P3PULSE")) : -100; nes_set_buttons(2, (uint8_t)(strtol(getenv("CV_P3BTN"),0,16) | ((fr >= 1000 && fr < 1004) ? 8 : 0) | ((fr >= pf && fr < pf + 6) ? 0x12 : 0))); } else if (getenv("CV_P3")) nes_set_buttons(2, (uint8_t)(cur | ((fr >= 1000 && fr < 1004) ? 8 : 0))); if (getenv("CV_P4")) nes_set_buttons(3, (uint8_t)((cur ^ (cur & 0xC0 ? 0xC0 : 0)) | ((fr >= 1010 && fr < 1014) ? 8 : 0)));
+        if (getenv("CV_BOT2") && fr >= 1070) {   /* a stair-seeking player 2 (testing): explores, tries stairs, climbs them all the way */
+            extern uint8_t rt_sram_read(uint16_t);
+            static uint32_t rs; static int dir = 1, vdir = 1, stuck, lastx = -1, probe, onstairs_v;
+            if (!rs) rs = (uint32_t)atoi(getenv("CV_BOT2")) * 2654435761u + 7;
+            rs = rs * 1103515245u + 12345u;
+            int x = rt_sram_read(0x6049), st = rt_sram_read(0x6052);
+            uint8_t b = 0;
+            if (st == 0x04) {                          /* on stairs: keep going the same way */
+                if (!onstairs_v) onstairs_v = vdir;
+                b = onstairs_v > 0 ? BTN_UP : BTN_DOWN;
+                b |= dir > 0 ? BTN_RIGHT : BTN_LEFT;
+            } else {
+                onstairs_v = 0;
+                static int jumps;
+                if (x == lastx) { if (++stuck > 45) { if (jumps < 3) { jumps++; stuck = 20; } else { dir = -dir; stuck = 0; jumps = 0; } } }
+                else { stuck = 0; if (x % 64 == 0) jumps = 0; }
+                if (((rs >> 16) % 4000) == 0) dir = -dir;    /* turn around now and then (and at walls) */
+                if (++probe % 24 < 6) { vdir = (probe / 24) % 2 ? 1 : -1; b = vdir > 0 ? BTN_UP : BTN_DOWN; b |= dir > 0 ? BTN_RIGHT : BTN_LEFT; }
+                else b = dir > 0 ? BTN_RIGHT : BTN_LEFT;
+                if (((rs >> 8) % 97) == 0) b |= BTN_A;     /* the odd jump */
+                if (stuck >= 20 && stuck < 32) b = (dir > 0 ? BTN_RIGHT : BTN_LEFT) | BTN_A;   /* blocked: try jumping up over it */
+            }
+            lastx = x;
+            nes_set_buttons(1, b);
+        }
         if (getenv("CV_P2JOIN")) { int jf = atoi(getenv("CV_P2JOIN")); if (fr >= jf && fr < jf + 4) nes_set_buttons(1, BTN_START); else if (fr == jf + 4) nes_set_buttons(1, 0); }
         if (getenv("CV_KILL")) { extern uint8_t ram[0x800]; extern uint8_t rt_sram_read(uint16_t); extern void rt_sram_write(uint16_t, uint8_t);
             int kf = atoi(getenv("CV_KILL"));
-            if (fr == kf) { ram[0x45] = 0; ram[0x44] = 0; if (getenv("CV_LAST")) { ram[0x2A] = 1; rt_sram_write(0x6028, 0); } }   /* player 1 */
+            if (fr == kf) { ram[0x45] = 0; ram[0x44] = 0; if (getenv("CV_LAST")) { ram[0x2A] = (uint8_t)atoi(getenv("CV_LAST")); if (getenv("CV_LASTP2")) rt_sram_write(0x6028, 0); } }   /* player 1 */
             if (fr == kf && getenv("CV_KILLX")) { extern void xp_debug_kill(void); xp_debug_kill(); }
             if (fr == kf + (getenv("CV_KILL2") ? atoi(getenv("CV_KILL2")) : 0)) { rt_sram_write(0x600C, 0); }   /* player 2 */
         }
+        if (getenv("CV_MODELOG")) { extern uint8_t ram[0x800]; static uint32_t last = 0xFFFFFFFF;
+            uint32_t k = ram[0x18] << 24 | ram[0x19] << 16 | ram[0x28] << 8 | ram[0x46];
+            if (k != last) printf("M%d mode=%02X/%02X stage=%02X area=%02X x=%d y=%d\n", fr, ram[0x18], ram[0x19], ram[0x28], ram[0x46], ram[0x38C], ram[0x354]); last = k; }
+        if (getenv("CV_RAMSET")) { extern uint8_t ram[0x800];   /* "frame:addr:val,...": main RAM */
+            char tmp[256]; strncpy(tmp, getenv("CV_RAMSET"), 255); tmp[255] = 0;
+            for (char *t = strtok(tmp, ","); t; t = strtok(0, ",")) { int f, ad, v; if (sscanf(t, "%d:%x:%x", &f, &ad, &v) == 3 && f == fr) ram[ad & 0x7FF] = (uint8_t)v; } }
+        if (getenv("CV_SRAMSET")) { extern void rt_sram_write(uint16_t, uint8_t);   /* "frame:addr:val,..." */
+            char tmp[256]; strncpy(tmp, getenv("CV_SRAMSET"), 255); tmp[255] = 0;
+            for (char *t = strtok(tmp, ","); t; t = strtok(0, ",")) { int f, ad, v; if (sscanf(t, "%d:%x:%x", &f, &ad, &v) == 3 && f == fr) rt_sram_write((uint16_t)ad, (uint8_t)v); } }
+        if (getenv("CV_P2PRESS")) { char tmp[256]; strncpy(tmp, getenv("CV_P2PRESS"), 255); tmp[255] = 0;   /* "f1,f2,...": player 2 taps Start */
+            for (char *t = strtok(tmp, ","); t; t = strtok(0, ",")) { int f = atoi(t); if (fr >= f && fr < f + 4) nes_set_buttons(1, BTN_START); else if (fr == f + 4) nes_set_buttons(1, 0); } }
         if (getenv("CV_KILLP2") && fr == atoi(getenv("CV_KILLP2"))) { extern void rt_sram_write(uint16_t, uint8_t); rt_sram_write(0x600C, 0); }
         if (getenv("CV_KILLP1") && fr == atoi(getenv("CV_KILLP1"))) { extern uint8_t ram[0x800]; ram[0x45] = 0; }
         if (getenv("CV_UNJOIN") && fr == atoi(getenv("CV_UNJOIN"))) { extern void xp_debug_unjoin(void); xp_debug_unjoin(); }
@@ -79,6 +123,9 @@ int main(int argc, char **argv) {
             for (char *t = strtok(tmp, ","); t; t = strtok(0, ",")) { int i, a, v; if (sscanf(t, "%d:%x:%x", &i, &a, &v) == 3) xp_debug_set(i, a, v); } }
         { struct timespec a, b; clock_gettime(CLOCK_MONOTONIC, &a);
           nes_run_frame();
+          if (getenv("CV_SAVEAT")) { char path[512]; int f = -1; strncpy(path, getenv("CV_SAVEAT"), 511); path[511] = 0;   /* "frame:file" */
+              char *c = strchr(path, ':'); if (c) { *c = 0; f = atoi(path); memmove(path, c + 1, strlen(c + 1) + 1); }
+              if (fr == f) { size_t sz = nes_state_size(); uint8_t *sb = malloc(sz); nes_state_save(sb); FILE *sf = fopen(path, "wb"); if (sf) { fwrite(sb, 1, sz, sf); fclose(sf); } free(sb); } }
           clock_gettime(CLOCK_MONOTONIC, &b);
           if (getenv("CV_FTIME")) { double ms = (b.tv_sec - a.tv_sec) * 1e3 + (b.tv_nsec - a.tv_nsec) / 1e6; if (ms > atof(getenv("CV_FTIME"))) printf("SLOW %d %.2fms\n", fr, ms); } }
         if (getenv("CV_OAMHUD") && fr == atoi(getenv("CV_HUDDUMP"))) { extern const uint8_t *nes_debug_oam(void); const uint8_t *o = nes_debug_oam();
@@ -111,6 +158,7 @@ int main(int argc, char **argv) {
         if (getenv("CV_INTERPFROM") && fr == atoi(getenv("CV_INTERPFROM"))) { extern int force_interp, watch19; force_interp = 1; watch19 = 1; }
         if (getenv("CV_LAG")) { extern uint8_t ram[0x800]; static int last = -1, lag, tot, busy; if (ram[0x19] == 6 && ram[0x18] == 5) { tot++; if (ram[0x1A] == last) { lag++; if (getenv("CV_LAGV")) { int n = 0; for (int s = 3; s < 0x14; s++) n += ram[0x434 + s] != 0; printf("LAG %d objs=%d\n", fr, n); } } } last = ram[0x1A]; if (fr == atoi(getenv("CV_LAG"))) { extern uint64_t rt_busy_max, rt_busy_frames; printf("lag frames %d of %d playing frames; busy frames %llu, longest extra %llu cycles\n", lag, tot, (unsigned long long)rt_busy_frames, (unsigned long long)rt_busy_max); } }
         if (getenv("CV_STAGE")) { extern uint8_t ram[0x800]; static int done; if (!done && ram[0x18] == 0x05 && ram[0x19] == 0x00) { done = 1; ram[0x28] = (uint8_t)strtol(getenv("CV_STAGE"), 0, 16); if (getenv("CV_FLOOR")) ram[0x46] = (uint8_t)atoi(getenv("CV_FLOOR")); } }
+        if (getenv("CV_GOD2")) { extern uint8_t rt_sram_read(uint16_t); extern void rt_sram_write(uint16_t, uint8_t); if (!rt_sram_read(0x6025)) rt_sram_write(0x600C, 0x40); }   /* player 2 can't be hurt */
         if (getenv("CV_GOD")) { extern uint8_t ram[0x800]; extern void rt_sram_write(uint16_t, uint8_t); if (ram[0x45]) ram[0x45] = 0x40; rt_sram_write(0x600C, 0x40); ram[0x2A] = 5; }
         if (getenv("CV_BOSS")) { extern uint8_t ram[0x800]; printf("B%d 1A9=%02X 2E=%02X%02X 18=%02X 19=%02X x1=%d\n", fr, ram[0x1A9], ram[0x2F], ram[0x2E], ram[0x18], ram[0x19], ram[0x38C]); }
         if (getenv("CV_BOSSHP") && fr == 2900) { extern uint8_t ram[0x800]; ram[0x1A9] = (uint8_t)atoi(getenv("CV_BOSSHP")); }
@@ -118,7 +166,7 @@ int main(int argc, char **argv) {
         if (getenv("CV_COLOURS") && fr == 0) { extern int nes_player_colour[8]; sscanf(getenv("CV_COLOURS"), "%d,%d,%d,%d", &nes_player_colour[0], &nes_player_colour[1], &nes_player_colour[2], &nes_player_colour[3]); }
         if (getenv("CV_PICTURE") && fr == 1) { int a, b, c, d, e; if (sscanf(getenv("CV_PICTURE"), "%d,%d,%d,%d,%d", &a, &b, &c, &d, &e) == 5) nes_set_picture(a, b, c, d, e); }
         if (getenv("CV_NOOUTLINE")) nes_outline_players = 0;
-        if (getenv("CV_MAXP")) nes_max_players = atoi(getenv("CV_MAXP"));
+        if (getenv("CV_MAXP")) nes_max_players = atoi(getenv("CV_MAXP")); if (getenv("CV_START")) nes_start_stage = atoi(getenv("CV_START"));
         if (getenv("CV_FRZ")) { extern uint8_t ram[0x800]; static int t, n; int v = ram[0x42] | ram[0x43] << 8 | ram[0x19] << 16 | ram[0x18] << 24;
             if (v == t && ram[0x18] == 5 && ram[0x19] == 6) { if (++n == 400) printf("STALL at %d timer=%04X\n", fr, v & 0xFFFF); } else n = 0; t = v; }
         if (getenv("CV_FRZ")) { extern uint8_t ram[0x800]; static uint8_t last1a; static int same; if (ram[0x1A] == last1a) same++; else same = 0; last1a = ram[0x1A]; if (same == 30) printf("FREEZE at %d 18=%02X 19=%02X pc?\n", fr, ram[0x18], ram[0x19]); }
@@ -142,6 +190,8 @@ int main(int argc, char **argv) {
         }
         int16_t buf[4096]; int got;
         while ((got = nes_audio_read(buf, 4096)) > 0) fwrite(buf, 2, (size_t)got, wav);
+        if (getenv("CV_SRAMDUMP") && fr % atoi(getenv("CV_SRAMDUMP")) == 0) { extern uint8_t rt_sram_read(uint16_t);
+            printf("SR%05d", fr); for (int i = 0x60; i < 0x100; i++) printf(" %02X", rt_sram_read((uint16_t)(0x6000 + i))); printf("\n"); }
         if (getenv("CV_RAMDUMP") && fr % atoi(getenv("CV_RAMDUMP")) == 0) {
             extern uint8_t ram[0x800];
             char p[512]; snprintf(p, sizeof p, "%s/ram%05d.bin", argv[4], fr);

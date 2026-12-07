@@ -31,6 +31,7 @@ extern const int nes_colour_count;
 uint32_t nes_colour_rgb(int colour);           /* 0xRRGGBB of a player colour, in the current picture settings */
 extern int nes_max_players;                    /* 4, or 6 / 8 (experimental) */
 extern int nes_outline_players;                /* outline players where they blend into the background */
+extern int nes_start_stage;                   /* testing only (headless CV_START): new games start at this stage; the apps leave it 0 */
 extern int nes_no_timer;                      /* no time limit: the stage timer is frozen and hidden */
 extern int nes_show_boss_bar;                 /* boss health bar in the two-player HUD (default on) */
 

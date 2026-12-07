@@ -15,7 +15,7 @@ fi
 # 1. recompile the game's 6502 code to C (only if the generated code is missing)
 #    (again whenever rom/cv.nes changes, e.g. switching between the English and Portuguese versions)
 SHA=$(python3 -c "import hashlib,sys; print(hashlib.sha1(open(sys.argv[1],'rb').read()[16:]).hexdigest())" "$ROM")
-if ! grep -q "$SHA" gen/cv_tables.c 2>/dev/null; then
+if ! grep -q "$SHA" gen/cv_tables.c 2>/dev/null || [ tools/recomp.py -nt gen/cv_tables.c ]; then
   echo "Recompiling 6502 code to C..."
   python3 tools/recomp.py "$ROM" gen tools/profile_t2.txt || exit 1
 fi

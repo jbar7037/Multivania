@@ -791,6 +791,7 @@ void trace_dump(void) {
 }
 /* Call a 6502 subroutine from C, between frames. Interrupts and time are frozen
    for the duration; the caller saves/restores any zero-page temporaries it cares about. */
+uint8_t nes_call_carry;
 int nes_call(uint16_t addr, uint8_t a, uint8_t x, uint8_t y, int use_bank) {
     uint8_t sA = A, sX = X, sY = Y, sS = S, sP = GETP(0);
     uint16_t spc = pc; uint64_t scyc = cyc, sevt = evt;
@@ -808,6 +809,7 @@ int nes_call(uint16_t addr, uint8_t a, uint8_t x, uint8_t y, int use_bank) {
         guard++;
     }
     int ret = A;
+    nes_call_carry = fC;                  /* the routine's carry, for callers that need it */
     A = sA; X = sX; Y = sY; S = sS; SETP(sP);
     pc = spc; cyc = scyc; evt = sevt; frame_done = sdone; in_call = 0;
     bank = sbank; prg_bank = (uint8_t *)prg + bank * 0x4000; ram[0x27] = sbankvar;

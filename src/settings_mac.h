@@ -41,6 +41,7 @@ typedef struct {
     int smooth;                               /* smooth (bilinear) scaling instead of sharp pixels */
     int outline_players;                      /* outline players where they blend into the background */
     int max_players;                          /* 4 (standard), 6 or 8 (experimental) */
+    int unused_start_stage;                   /* was the stage loader (removed; kept so saved settings still load) */
 } Settings;
 
 extern Settings gSettings;
