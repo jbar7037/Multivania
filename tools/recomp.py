@@ -97,16 +97,22 @@ rom = open(sys.argv[1], 'rb').read()
 hdr = rom[:16]
 if hdr[:4] != b'NES\x1a':
     sys.exit('recomp.py: %s is not an NES ROM (.nes)' % sys.argv[1])
-# The port is written for one exact ROM: Castlevania (U) PRG1 with the Portuguese
-# translation and the two-player co-op hack applied (see README). Its hooks patch
-# specific addresses in that code, so any other version is refused. (The 16-byte iNES
-# header isn't hashed: dumping tools write it differently.)
-EXPECTED_SHA1 = 'b50b970f0806094d1c9f3a7dfe08bbce2bd302b6'
-if hashlib.sha1(rom[16:]).hexdigest() != EXPECTED_SHA1:
-    sys.exit('recomp.py: this ROM is not the patched version the port needs.\n'
-             '  expected SHA-1 (without the 16-byte header): %s\n'
-             '  this file:                                   %s\n'
-             'See "Getting the ROM" in README.md.' % (EXPECTED_SHA1, hashlib.sha1(rom[16:]).hexdigest()))
+# The port works with these exact ROMs: Castlevania (U) PRG1 with the two-player co-op hack
+# (MateriaShrine's "Castlevania Co-Op") applied, in English or with the Portuguese translation
+# underneath. They have the same code; only the game's text differs. Its hooks patch specific
+# addresses in that code, so any other version is refused. (The 16-byte iNES header isn't
+# hashed: dumping and patching tools write it differently.)
+KNOWN_ROMS = {
+    '3ea69dddb5899fa7c5dfdb8e0955d3b92a5db507': 'Castlevania (U) PRG1 + Castlevania Co-Op (English)',
+    'b50b970f0806094d1c9f3a7dfe08bbce2bd302b6': 'Castlevania (U) PRG1 + Portuguese translation + Castlevania Co-Op',
+}
+_sha = hashlib.sha1(rom[16:]).hexdigest()
+if _sha not in KNOWN_ROMS:
+    sys.exit('recomp.py: this ROM is not one of the versions the port works with.\n'
+             '  this file\'s SHA-1 (without the 16-byte header): %s\n'
+             '  supported:\n%s\n'
+             'See "Getting the ROM" in README.md.' % (_sha, '\n'.join('    %s  %s' % kv for kv in KNOWN_ROMS.items())))
+print('ROM: %s' % KNOWN_ROMS[_sha])
 mapper = (hdr[6] >> 4) | (hdr[7] & 0xF0)
 assert mapper == 2, 'only mapper 2 (UNROM) is supported'
 nb = hdr[4]

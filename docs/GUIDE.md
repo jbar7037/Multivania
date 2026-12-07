@@ -86,7 +86,10 @@ When nobody joins, the game is unchanged. In a 20,000-frame regression run, ever
 
 ## Title screen
 
-The translation's Portuguese title text is shown in English. Nothing is copied in: when the ROM is loaded, the title text is read from it, three words are swapped (APERTE START → PUSH START, E → AND, LICENCIADO → LICENSED), and it's written back in exactly the same number of bytes, so nothing else moves. The translator's credit stays as it is (`xp_patch_rom` in `src/extra_players.c`).
+With the English ROM the title screen is the game's own. With the Portuguese version, its title text is shown in
+English. Nothing is copied in: when the ROM is loaded, the title text is read from it, three words are swapped
+(APERTE START → PUSH START, E → AND, LICENCIADO → LICENSED), and it's written back in exactly the same number of bytes,
+so nothing else moves. The translator's credit stays as it is (`xp_patch_rom` in `src/extra_players.c`).
 
 ## Windows and Linux
 

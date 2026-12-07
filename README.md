@@ -42,7 +42,7 @@ together with this project's own runtime, a stand-in for the console's graphics 
 | 💾 **Save states with pictures** | Nine slots, each showing where you saved, plus quick save and load hotkeys. |
 | 🎮 **Remap everything** | Two keyboard keys and two controller buttons per action, per player. Xbox, PlayStation, Switch Pro and most other pads work. |
 | 🎨 **Picture options** | Presets (Vivid, Retro TV, Old Film…), saturation, brightness, scanlines, smoothing, pixel shape. |
-| ⏱️ **Extras** | Optional no time limit, boss health bar, FPS counter, and an English title screen. |
+| ⏱️ **Extras** | Optional no time limit, boss health bar and FPS counter. |
 
 ## 🧭 Where to go
 
@@ -72,25 +72,31 @@ The game opens when the build finishes. Press **Esc** for Settings.
 
 ## 📀 Getting the ROM
 
-Multivania is written for **one exact version** of the game, because it hooks into specific places in its code:
+Multivania hooks into specific places in the game's code, so it needs one of these exact versions:
 
 1. **Castlevania (USA), revision PRG1**, dumped from a cartridge you own,
-2. with the **Portuguese translation** applied,
-3. and the **two-player co-op hack** applied on top:
+2. with the **two-player co-op hack** applied:
    [Castlevania Co-Op by MateriaShrine](https://www.romhacking.net/hacks/10140/) on romhacking.net.
+3. *(Optional)* the **Portuguese translation** underneath the hack also works. Its title screen is shown in English.
 
-The patches aren't distributed here; get them from their authors' pages. Then check your file. The hash covers
-everything after the 16-byte iNES header, because dumping tools write that header differently:
+The patches aren't distributed here; get them from their authors' pages. Then check your file against one of these.
+The hash covers everything after the 16-byte iNES header, because patching and dumping tools write that header
+differently:
 
-| Check | Value |
-|---|---|
-| SHA-1 (without the header) | `b50b970f0806094d1c9f3a7dfe08bbce2bd302b6` |
-| CRC32 (without the header) | `BBBF38A6` |
-| File size (with the header) | 262,160 bytes |
+| Version | SHA-1 (without the header) | CRC32 (without the header) |
+|---|---|---|
+| **English** (PRG1 + Castlevania Co-Op) | `3ea69dddb5899fa7c5dfdb8e0955d3b92a5db507` | `809D0B14` |
+| Portuguese (PRG1 + translation + Castlevania Co-Op) | `b50b970f0806094d1c9f3a7dfe08bbce2bd302b6` | `BBBF38A6` |
+
+Both are 262,160 bytes with the header.
 
 ```sh
 tail -c +17 cv.nes | shasum -a 1        # macOS / Linux (on Linux, sha1sum works too)
 ```
+
+> [!TIP]
+> Apply only the co-op hack, once, to a clean PRG1 ROM. Stacking other patches on top (for example a separate
+> "Coop + CPU" release) produces a ROM that doesn't start at all, even in an emulator, and the build will refuse it.
 
 Copy it into the **`rom`** folder that comes with the project and name it **`cv.nes`** (so it's `rom/cv.nes`). Git
 ignores everything in that folder except its README, so your ROM is never uploaded.
@@ -188,9 +194,10 @@ be shared. Building takes a couple of minutes and the scripts do everything.
 </details>
 
 <details>
-<summary><b>Will it work with the original, unpatched game or another version?</b></summary>
+<summary><b>Which versions of the game work?</b></summary>
 
-No. The port hooks into the exact code of the patched version listed above, so the build refuses any other ROM.
+Not the unpatched game: Multivania builds on the co-op hack's code. It works with the co-op hack in English or over the
+Portuguese translation (see [Getting the ROM](#-getting-the-rom)); the build refuses anything else.
 </details>
 
 <details>
@@ -220,7 +227,7 @@ console's hardware (graphics, sound, controllers) is recreated, by the runtime i
 | Problem | What to do |
 |---|---|
 | `Missing rom/cv.nes` | Put your ROM in the `rom` folder and name it exactly `cv.nes`. |
-| `this ROM is not the patched version the port needs` | Check the SHA-1 [above](#-getting-the-rom). Both patches must be applied, in that order, to the PRG1 revision. |
+| `this ROM is not one of the versions the port works with` | Check the SHA-1 [above](#-getting-the-rom). Start from a clean PRG1 ROM and apply only the co-op hack (and, if you want, the Portuguese translation first). |
 | macOS says the app "can't be opened" | Right-click the app ▸ **Open**, then **Open** again. It's built on your Mac but not notarized by Apple. |
 | `xcode-select: command not found` or no `clang` | Run `xcode-select --install` and try again. |
 | Linux: `sdl2-config: not found` | Install SDL2's development package (`libsdl2-dev`). |
@@ -300,23 +307,10 @@ rights to, the game, its ROM, or the translation and co-op hack it builds on.
 The default app icon and the banner are original drawings, made by `tools/mkicon.py` and `tools/mkbanner.py`.
 </details>
 
-<<<<<<< HEAD
-=======
-
->>>>>>> bb883c87e1122c2e508e6ea5806ace0fd757e3f9
 ## 🙏 Credits
 
 - **[Castlevania Co-Op](https://www.romhacking.net/hacks/10140/) by MateriaShrine:** the two-player hack that
   Multivania builds its extra players on.
-- **The Portuguese translation**, credited on its title screen to Pedro Monteiro / Nintendo Web Source.
+- **The Portuguese translation** (optional), credited on its title screen to Pedro Monteiro / Nintendo Web Source.
 - **The [NESdev community](https://www.nesdev.org/wiki/)** for its NES hardware documentation.
 - **[SDL](https://www.libsdl.org/)** and **[GNU FreeFont](https://savannah.gnu.org/projects/freefont/)**.
-<<<<<<< HEAD
-=======
-## Credits
-- Credit MateriaShrine for the co-op hack
-- The Portuguese translation, credited on its title screen to Pedro Monteiro / Nintendo Web Source.
-- The two-player co-op hack that Multivania builds its extra players on: [Castlevania Co-Op](https://www.romhacking.net/hacks/10140/) by MateriaShrine.
-- The NES hardware documentation of the [NESdev community](https://www.nesdev.org/wiki/).
-- [SDL](https://www.libsdl.org/) and [GNU FreeFont](https://savannah.gnu.org/projects/freefont/).
->>>>>>> bb883c87e1122c2e508e6ea5806ace0fd757e3f9

@@ -737,7 +737,8 @@ int xp_hook_oam_x_flip(void) {
     return 1;
 }
 
-/* The title screen's text in English instead of the translation's Portuguese.
+/* With the Portuguese version of the ROM, the title screen's text in English instead (the
+   English ROM needs nothing: "APERTE START" isn't found and this does nothing).
    Nothing is copied in: the text is read from the player's own ROM, a few Portuguese
    words in it are swapped for English ones, and it is written back in the same number
    of bytes, so nothing else in the ROM moves.
