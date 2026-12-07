@@ -314,3 +314,14 @@ The default app icon and the banner are original drawings, made by `tools/mkicon
 - **The Portuguese translation** (optional), credited on its title screen to Pedro Monteiro / Nintendo Web Source.
 - **The [NESdev community](https://www.nesdev.org/wiki/)** for its NES hardware documentation.
 - **[SDL](https://www.libsdl.org/)** and **[GNU FreeFont](https://savannah.gnu.org/projects/freefont/)**.
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+=======
+## Credits
+- Credit MateriaShrine for the co-op hack
+- The Portuguese translation, credited on its title screen to Pedro Monteiro / Nintendo Web Source.
+- The two-player co-op hack that Multivania builds its extra players on: [Castlevania Co-Op](https://www.romhacking.net/hacks/10140/) by MateriaShrine.
+- The NES hardware documentation of the [NESdev community](https://www.nesdev.org/wiki/).
+- [SDL](https://www.libsdl.org/) and [GNU FreeFont](https://savannah.gnu.org/projects/freefont/).
+>>>>>>> 29fe90c1ab213f217197fd564aadb398b071f4fa
