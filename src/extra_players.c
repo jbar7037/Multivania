@@ -1094,6 +1094,7 @@ static void door_revive(int by) {
     for (unsigned k = 0; k < sizeof stance_live / sizeof stance_live[0]; k++) ram[stance_live[k]] = src[stance_copy[k] - 0x6000];
     ram[0x45] = 0x40;                                      /* full health */
     ram[0x5B] = 0x60;                                      /* as the hack's own respawn does */
+    ram[0x300] = 0;                                        /* ... which also shows him again (the hack hides a downed player 1 with $0300) */
     rt_sram_write(0x60BB, 0); rt_sram_write(0x60BC, 0); rt_sram_write(0x60BD, 0);
     set_p1_out(0);
     ram[0x2A] = 4;
@@ -1173,6 +1174,7 @@ void xp_state_load(const uint8_t *p) { memcpy(xp, p, sizeof xp); memcpy(&p2_join
 #include <stdio.h>
 void xp_debug_set(int i, int a, int v) { xp[i].ctx[a - 0x6000] = (uint8_t)v; }
 void xp_debug_unjoin(void) { for (int i = 0; i < MAXX; i++) xp[i].joined = 0; }
+void xp_debug_door(void) { door_pending = -1; }   /* testing: as if player 2 reached a door */
 void xp_debug_kill(void) { for (int i = 0; i < MAXX; i++) if (xp[i].joined) xp[i].ctx[0x0C] = 0; }
 void xp_debug(int fr) {
     printf("F%d P1hp=%d P2hp=%d P1 x=%d P2 x=%d y=%d frame=%02X scroll=%02X%02X p2scr=%02X%02X p2st=%02X p2in=%02X\n", fr, ram[0x45], rt_sram_read(0x600C), ram[0x38C], rt_sram_read(0x6049), rt_sram_read(0x6046), rt_sram_read(0x6040), ram[0x2F], ram[0x2E], rt_sram_read(0x6016), rt_sram_read(0x6015), rt_sram_read(0x6052), rt_pad(1));

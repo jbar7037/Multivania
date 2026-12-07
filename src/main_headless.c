@@ -116,6 +116,7 @@ int main(int argc, char **argv) {
             for (char *t = strtok(tmp, ","); t; t = strtok(0, ",")) { int f = atoi(t); if (fr >= f && fr < f + 4) nes_set_buttons(1, BTN_START); else if (fr == f + 4) nes_set_buttons(1, 0); } }
         if (getenv("CV_KILLP2") && fr == atoi(getenv("CV_KILLP2"))) { extern void rt_sram_write(uint16_t, uint8_t); rt_sram_write(0x600C, 0); }
         if (getenv("CV_KILLP1") && fr == atoi(getenv("CV_KILLP1"))) { extern uint8_t ram[0x800]; ram[0x45] = 0; }
+        if (getenv("CV_DOORREV") && fr == atoi(getenv("CV_DOORREV"))) { extern void xp_debug_door(void); xp_debug_door(); }
         if (getenv("CV_UNJOIN") && fr == atoi(getenv("CV_UNJOIN"))) { extern void xp_debug_unjoin(void); xp_debug_unjoin(); }
         if (getenv("CV_SETSUB") && fr >= 1100) { extern uint8_t ram[0x800]; ram[0x15B] = (uint8_t)strtol(getenv("CV_SETSUB"), 0, 16); if (getenv("CV_SETMUL")) ram[0x64] = (uint8_t)atoi(getenv("CV_SETMUL")); if (getenv("CV_SETHP")) ram[0x45] = (uint8_t)atoi(getenv("CV_SETHP")); }
         if (getenv("CV_XSET") && fr == 1100) { extern void xp_debug_set(int, int, int);   /* "i:addr:val,..." */
@@ -174,6 +175,10 @@ int main(int argc, char **argv) {
             if (rt_busy_caps != lastc) { printf("CAP fr=%d pc=%04X bank=%d 18=%02X 19=%02X\n", fr, rt_busy_cap_pc, rt_busy_cap_bank, ram[0x18], ram[0x19]); lastc = rt_busy_caps; } }
         if (getenv("CV_HUDDBG")) { extern uint8_t ram[0x800]; extern int rt_split_line(void); extern uint8_t rt_sram_read(uint16_t); printf("H%d 18=%02X 19=%02X split=%d 2E=%02X%02X 607D=%02X\n", fr, ram[0x18], ram[0x19], rt_split_line(), ram[0x2F], ram[0x2E], rt_sram_read(0x607D)); }
         if (getenv("CV_XP")) { extern void xp_debug(int); xp_debug(fr); }
+        if (getenv("CV_PEEK") && fr % 10 == 0) { extern uint8_t ram[0x800]; extern uint8_t rt_sram_read(uint16_t);   /* "addr,addr,...": print each 10 frames */
+            char tmp[256]; strncpy(tmp, getenv("CV_PEEK"), 255); tmp[255] = 0; printf("K%d", fr);
+            for (char *t = strtok(tmp, ","); t; t = strtok(0, ",")) { int ad = (int)strtol(t, 0, 16); printf(" %04X=%02X", ad, ad >= 0x6000 ? rt_sram_read((uint16_t)ad) : ram[ad & 0x7FF]); }
+            printf("\n"); }
         if (getenv("CV_OBJ")) { extern uint8_t ram[0x800]; printf("O%d", fr); for (int s2 = 0x14; s2 <= 0x16; s2++) printf(" [%02X t=%02X x=%d y=%d]", s2, ram[0x434+s2], ram[0x38C+s2], ram[0x354+s2]); printf("\n"); }
         if (getenv("CV_POSE")) {
             extern uint8_t ram[0x800];
