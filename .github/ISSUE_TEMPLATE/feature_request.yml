@@ -1,0 +1,14 @@
+name: Idea or feature request
+description: Suggest an improvement or a new option.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: What would you like Multivania to do, and why?
+    validations:
+      required: true
+  - type: markdown
+    attributes:
+      value: Requests for ROMs, patches or builds of the game can't be answered and will be closed.

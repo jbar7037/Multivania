@@ -1,0 +1,45 @@
+name: Bug report
+description: Something doesn't build, crashes, or plays wrong.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! **Never attach or link a ROM, a built app, or files from `gen/`**: they contain the game and will be removed.
+        Screenshots are fine.
+  - type: dropdown
+    id: platform
+    attributes:
+      label: System
+      options: [macOS, Windows, Linux]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: OS version and commit
+      description: For example "macOS 15.1, commit abc1234" (run `git rev-parse --short HEAD`).
+  - type: dropdown
+    id: players
+    attributes:
+      label: Players
+      options: ["1", "2", "3-4", "5-6 (experimental)", "7-8 (experimental)", "Not relevant (build problem)"]
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead. Stage and room help a lot.
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Build output or error message
+      description: For build problems, paste the end of the output (or build.log on macOS).
+      render: shell
+  - type: checkboxes
+    id: rom
+    attributes:
+      label: ROM check
+      options:
+        - label: My ROM matches the SHA-1 in the README's "Getting the ROM" section (the build checks this too).

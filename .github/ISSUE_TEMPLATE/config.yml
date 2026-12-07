@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Building or setup help
+    url: https://github.com/jbar7037/Multivania#-troubleshooting
+    about: Most build problems (missing ROM, wrong ROM hash, missing tools) are covered in the README's Troubleshooting table.
+  - name: Controls and settings
+    url: https://github.com/jbar7037/Multivania/blob/main/docs/GUIDE.md
+    about: Every option, control and co-op rule is explained in the guide.

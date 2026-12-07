@@ -1,51 +1,85 @@
-# Multivania
+<p align="center">
+  <img src="docs/images/banner.png" alt="Multivania: a native NES recompilation with co-op for up to 8 players" width="100%">
+</p>
 
+<p align="center">
+  <a href="LICENSE"><img alt="License: GPL-3.0-or-later" src="https://img.shields.io/badge/license-GPL--3.0--or--later-blue"></a>
+  <img alt="Platforms: macOS, Windows, Linux" src="https://img.shields.io/badge/platforms-macOS%20%7C%20Windows%20%7C%20Linux-6f42c1">
+  <img alt="Players: 1 to 8" src="https://img.shields.io/badge/players-1%E2%80%938-orange">
+  <img alt="No ROM included" src="https://img.shields.io/badge/ROM-not%20included-critical">
+</p>
+
+<p align="center">
+  <a href="#-quick-start"><b>Quick start</b></a> ·
+  <a href="#-getting-the-rom"><b>Getting the ROM</b></a> ·
+  <a href="#-building"><b>Building</b></a> ·
+  <a href="docs/GUIDE.md#controls"><b>Controls</b></a> ·
+  <a href="#-faq"><b>FAQ</b></a> ·
+  <a href="https://github.com/jbar7037/Multivania/issues"><b>Report a bug</b></a>
+</p>
+
+> [!NOTE]
 > **Built with AI.** Most of the code, tools and documentation here were written by an AI assistant (Claude),
 > directed and play-tested by a person.
 
-Multivania is a study in static recompilation: it turns the NES game *Castlevania* into a native program for
-macOS, Windows and Linux, and extends it to co-op for up to eight players. It is not an emulator. A tool reads the
-game's 6502 machine code from **your own ROM** and translates it into C on your computer; that C is compiled
-together with this project's own runtime, which stands in for the console's graphics chip, sound chip and
-controllers.
+**Multivania** is a study in static recompilation. It turns the NES game *Castlevania* into a native program for
+macOS, Windows and Linux, and extends it to co-op for up to eight players. It is **not an emulator**: a tool reads
+the game's 6502 machine code from **your own ROM** and translates it into C on your computer, which is then compiled
+together with this project's own runtime, a stand-in for the console's graphics chip, sound chip and controllers.
 
-## Disclaimer
+> [!IMPORTANT]
+> **This repository contains no game files.** No ROM, graphics, music, levels, text or game code. You need your own
+> legally obtained copy of the game, and the build turns it into the app on your computer. See the
+> [disclaimer](#-disclaimer).
 
-**This repository contains no copyrighted game material.** No ROM, no graphics, music, sound effects, level data or
-text from the game, and none of the game's program code, in its original form or translated. Every one of those
-comes from the ROM you supply, at build time or while the program runs, and stays on your computer.
+## ✨ Features
 
-- You need your own copy of the game, and you are responsible for obtaining it legally, for example by dumping a
-  cartridge you own. This project does not provide, link to or help find ROMs, and issues asking for them will be
-  closed. The patches it builds on are their authors' work, available from their own pages (linked below).
-- A build of Multivania contains code translated from your ROM, and the macOS app also carries a copy of the ROM.
-  **Builds are for your own use: don't share them.** Share the source.
-- *Castlevania* is a trademark of Konami. Nintendo and NES are trademarks of Nintendo. Multivania is an unofficial,
-  non-commercial fan project. It is not affiliated with, endorsed by or sponsored by Konami, Nintendo, or the
-  authors of the translation and hack it builds on. Their names are used only to say which game this works with.
-- The software is provided as-is, without warranty of any kind (see the license).
+| | |
+|---|---|
+| 🖥️ **Native everywhere** | Real apps for macOS (Apple Silicon), Windows and Linux. No emulator, no ROM loader menus. |
+| 👥 **Up to 8-player co-op** | 4 players as standard, 6 or 8 as an experimental option, each with their own controller, colour and health bar. Anyone still standing keeps the game going. |
+| ⚡ **No slowdown, no flicker** | Busy rooms no longer lag and sprites don't flicker. Both can be turned back on for the original feel. |
+| 💾 **Save states with pictures** | Nine slots, each showing where you saved, plus quick save and load hotkeys. |
+| 🎮 **Remap everything** | Two keyboard keys and two controller buttons per action, per player. Xbox, PlayStation, Switch Pro and most other pads work. |
+| 🎨 **Picture options** | Presets (Vivid, Retro TV, Old Film…), saturation, brightness, scanlines, smoothing, pixel shape. |
+| ⏱️ **Extras** | Optional no time limit, boss health bar, FPS counter, and an English title screen. |
 
-## What you get
+## 🧭 Where to go
 
-- Native builds for macOS (Apple Silicon), Windows and Linux.
-- Co-op for up to 4 players, or 6 or 8 (experimental), each with their own controller, colours and HUD.
-- No slowdown and no sprite flicker (both can be turned back on), and an optional No Time Limit mode.
-- Save states with pictures, remappable keyboard and controllers, picture presets, scanlines, full screen.
-- Your own app icon: drop a PNG into [`icon/`](icon/README.md).
+| I want to… | Go here |
+|---|---|
+| Build and play it | [Quick start](#-quick-start), then [Building](#-building) for details |
+| Find the exact ROM it needs | [Getting the ROM](#-getting-the-rom) |
+| Learn the controls and settings | [Guide: Controls](docs/GUIDE.md#controls) |
+| Play with 3–8 people | [Guide: Four-player co-op](docs/GUIDE.md#four-player-co-op) and [Six and eight players](docs/GUIDE.md#six-and-eight-players-experimental) |
+| Use the Windows/Linux version | [Guide: Windows and Linux](docs/GUIDE.md#windows-and-linux) |
+| Change the app icon | [`icon/`](icon/README.md) |
+| Fix a problem | [Troubleshooting](#-troubleshooting), then [open an issue](https://github.com/jbar7037/Multivania/issues/new/choose) |
+| Understand how it works | [How it works](#-how-it-works) and [Guide: Layout](docs/GUIDE.md#layout) |
+| Contribute code | [Contributing](#-contributing) |
 
-The [guide](docs/GUIDE.md) describes every option and control.
+## 🚀 Quick start
 
-## Getting the ROM
+1. **Get the code:** `git clone https://github.com/jbar7037/Multivania.git`, or click the green **Code ▸ Download ZIP** button above.
+2. **Add your ROM:** put your patched ROM in the `rom` folder, named `cv.nes` (see [Getting the ROM](#-getting-the-rom)).
+3. **Build:**
+   - **macOS:** double-click **Build Multivania.command**, or run `./build.sh` in Terminal.
+   - **Linux:** `./build_sdl.sh linux`
+   - **Windows:** cross-compile with `./build_sdl.sh windows` ([details](#-building)).
 
-Multivania is written for one exact version of the game, because it hooks into specific addresses in its code:
+The game opens when the build finishes. Press **Esc** for Settings.
 
-1. **Castlevania (USA), revision PRG1**, dumped from your own cartridge,
+## 📀 Getting the ROM
+
+Multivania is written for **one exact version** of the game, because it hooks into specific places in its code:
+
+1. **Castlevania (USA), revision PRG1**, dumped from a cartridge you own,
 2. with the **Portuguese translation** applied,
 3. and the **two-player co-op hack** applied on top:
    [Castlevania Co-Op by MateriaShrine](https://www.romhacking.net/hacks/10140/) on romhacking.net.
 
-The patches aren't distributed here; get them from their authors' pages. When you're done, check your file. The hash
-covers everything after the 16-byte iNES header (dumping tools write that header differently):
+The patches aren't distributed here; get them from their authors' pages. Then check your file. The hash covers
+everything after the 16-byte iNES header, because dumping tools write that header differently:
 
 | Check | Value |
 |---|---|
@@ -53,119 +87,186 @@ covers everything after the 16-byte iNES header (dumping tools write that header
 | CRC32 (without the header) | `BBBF38A6` |
 | File size (with the header) | 262,160 bytes |
 
-To check the SHA-1 yourself:
-
 ```sh
 tail -c +17 cv.nes | shasum -a 1        # macOS / Linux (on Linux, sha1sum works too)
 ```
 
-The build stops with a message if the ROM doesn't match, and a finished build won't start with any other ROM.
+The build stops with a clear message if the ROM doesn't match, and a finished build won't start with any other ROM.
 
-## Building
+## 🔨 Building
 
-### 1. Get the source and add your ROM
+Every build reads `rom/cv.nes`, translates its code into C in `gen/` (about ten seconds), and compiles that together
+with this project's code. Pick your system:
 
-```sh
-git clone https://github.com/jbar7037/Multivania.git
-cd Multivania
-mkdir -p rom
-cp /path/to/your/patched/rom.nes rom/cv.nes
-```
+<details open>
+<summary><b>🍎 macOS</b> (Apple Silicon, macOS 11 or later)</summary>
 
-### 2. Build for your system
-
-**macOS** (Apple Silicon, macOS 11 or later). You need Apple's Command Line Tools (`xcode-select --install`) and
-Python 3, which comes with them.
+You need Apple's Command Line Tools, which include Python 3. Install them once with `xcode-select --install`.
 
 ```sh
 ./build.sh
 open Multivania.app
 ```
 
-**Linux.** You need gcc, Python 3 and SDL2's development files (Debian/Ubuntu: `sudo apt install build-essential
-python3 libsdl2-dev`).
+Or double-click **Build Multivania.command** in Finder. It builds and opens the app.
+</details>
+
+<details>
+<summary><b>🐧 Linux</b></summary>
+
+You need gcc, Python 3 and SDL2's development files. On Debian/Ubuntu:
 
 ```sh
+sudo apt install build-essential python3 libsdl2-dev
 ./build_sdl.sh linux
 dist/linux/multivania
 ```
+</details>
 
-**Windows.** The Windows build is cross-compiled from Linux or macOS (for example in WSL). You need MinGW-w64
-(`sudo apt install mingw-w64`) and SDL2's MinGW development package, `SDL2-devel-2.30.9-mingw.tar.gz` from
-[SDL's releases](https://github.com/libsdl-org/SDL/releases), unpacked into the project folder.
+<details>
+<summary><b>🪟 Windows</b> (cross-compiled)</summary>
+
+The Windows build is made on Linux, macOS or WSL with MinGW-w64, using SDL2's MinGW package
+(`SDL2-devel-2.30.9-mingw.tar.gz` from [SDL's releases](https://github.com/libsdl-org/SDL/releases)):
 
 ```sh
-tar xzf SDL2-devel-2.30.9-mingw.tar.gz
+sudo apt install mingw-w64                 # or: brew install mingw-w64
+tar xzf SDL2-devel-2.30.9-mingw.tar.gz     # in the project folder
 ./build_sdl.sh windows SDL2-2.30.9
 ```
 
-Then copy the `dist/windows` folder (`Multivania.exe`, `SDL2.dll`, `cv.nes`) to your Windows PC and run
-`Multivania.exe`. It isn't signed, so Windows may warn about an unknown publisher: More info ▸ Run anyway.
-
-### What the build does
-
-1. `tools/recomp.py` checks your ROM's hash, then translates its code into C in `gen/` (about ten seconds).
-2. The compiler builds `gen/` together with the runtime in `src/`.
-3. The program loads the game's graphics, sound and data from the ROM as it runs, like the console reads the
-   cartridge.
+Copy the `dist/windows` folder (`Multivania.exe`, `SDL2.dll`, `cv.nes`) to your PC and run `Multivania.exe`.
+It isn't signed, so Windows may warn about an unknown publisher: choose **More info ▸ Run anyway**.
+</details>
 
 `gen/`, `build/`, `dist/` and the app are all made from your ROM. Git ignores them, and they stay on your computer.
 
-## How it works
+## ❓ FAQ
 
-- `tools/recomp.py`: the static recompiler (6502 → C). It reads the ROM you give it. Its hook table refers to the
-  game only by address, and `tools/profile_t2.txt` is a list of code addresses (no code or data) that tells it
-  where code starts.
-- `src/runtime.c`: the console: graphics, sound, input, bank switching and interrupts, written from public hardware
+<details>
+<summary><b>Can I download a ready-made app?</b></summary>
+
+No. Any build contains code translated from the game, and the Mac app also carries the ROM itself, so builds can't
+be shared. Building takes a couple of minutes and the scripts do everything.
+</details>
+
+<details>
+<summary><b>Will it work with the original, unpatched game or another version?</b></summary>
+
+No. The port hooks into the exact code of the patched version listed above, so the build refuses any other ROM.
+</details>
+
+<details>
+<summary><b>How do players 2–8 join?</b></summary>
+
+Press **Start** on that player's controller (or their Start key) during a stage. Players 5–8 need the 6- or
+8-player mode, which you can choose in **Settings ▸ Players**. More in the [guide](docs/GUIDE.md#four-player-co-op).
+</details>
+
+<details>
+<summary><b>Where are my settings and save states?</b></summary>
+
+- macOS: `~/Library/Application Support/Multivania` (Settings ▸ Save States ▸ **Show Folder** opens it)
+- Windows: `%APPDATA%\Multivania`
+- Linux: `~/.local/share/Multivania`
+</details>
+
+<details>
+<summary><b>Is this an emulator?</b></summary>
+
+No. The game's machine code is translated ahead of time into C and compiled into a native program. Only the
+console's hardware (graphics, sound, controllers) is recreated, by the runtime in `src/runtime.c`.
+</details>
+
+## 🩺 Troubleshooting
+
+| Problem | What to do |
+|---|---|
+| `Missing rom/cv.nes` | Put your ROM in the `rom` folder and name it exactly `cv.nes`. |
+| `this ROM is not the patched version the port needs` | Check the SHA-1 [above](#-getting-the-rom). Both patches must be applied, in that order, to the PRG1 revision. |
+| macOS says the app "can't be opened" | Right-click the app ▸ **Open**, then **Open** again. It's built on your Mac but not notarized by Apple. |
+| `xcode-select: command not found` or no `clang` | Run `xcode-select --install` and try again. |
+| Linux: `sdl2-config: not found` | Install SDL2's development package (`libsdl2-dev`). |
+| A controller isn't detected | Connect it before starting the game, then check **Settings ▸ Controls ▸ Controller**. |
+| Something else | [Open an issue](https://github.com/jbar7037/Multivania/issues/new/choose) with your system, what you did and what happened. **Never attach a ROM.** |
+
+## 🔧 How it works
+
+<details>
+<summary>The pieces</summary>
+
+- **`tools/recomp.py`:** the static recompiler (6502 → C). It reads the ROM you give it. Its hook table refers to the
+  game only by address, and `tools/profile_t2.txt` is a list of code addresses (no code or data) that tells it where
+  code starts.
+- **`src/runtime.c`:** the console: graphics, sound, input, bank switching and interrupts, written from public hardware
   documentation. Its tables (sound timer periods, duty patterns, the 64-colour palette) describe the console, not
   the game.
-- `src/extra_players.c`: players 3–8, run through the co-op hack's own player-2 code, with their HUD, colours and
-  rules.
-- `src/main_mac.m` and friends: the macOS app (AppKit, Core Audio, GameController).
-- `src/main_sdl.c`: the Windows and Linux app (SDL2).
+- **`src/extra_players.c`:** players 3–8, run through the co-op hack's own player-2 code, with their HUD, colours
+  and rules.
+- **`src/main_mac.m`** and friends: the macOS app (AppKit, Core Audio, GameController).
+- **`src/main_sdl.c`:** the Windows and Linux app (SDL2).
 
 There are no console SDKs involved: NES games drive the hardware directly, and the runtime provides that hardware.
 The [guide](docs/GUIDE.md) goes into the details.
+</details>
 
-## Keeping the repository clean
+## 🤝 Contributing
 
-`.gitignore` keeps ROMs, patches, `gen/`, builds, save states, test captures and personal icons (`mac/local/`) out
-of git. Before every push, run:
+Bug reports, fixes and ideas are welcome: use [Issues](https://github.com/jbar7037/Multivania/issues). If you send
+code, keep the repository free of game material. `.gitignore` keeps ROMs, `gen/`, builds and save states out, and
+before every push you should run:
 
 ```sh
 python3 tools/check_clean.py rom/cv.nes
 ```
 
-It goes through every file git would commit and fails on ROM-type or build files, on any 16-byte stretch of ROM
-data, on any byte table that also appears in the ROM, and on any run of the game's text. It should end with
-`0 problem(s)`.
+It checks every file git would commit for ROM data, byte tables from the ROM and the game's text, and must end with
+`0 problem(s)`. Contributions are accepted under the project's license (GPL-3.0-or-later).
 
-## License
+## 🛑 Disclaimer
+
+- **No copyrighted game material is included.** No ROM, graphics, music, sound effects, level data or text from the
+  game, and none of its program code, original or translated. All of it comes from the ROM you supply, at build
+  time or while the program runs, and stays on your computer.
+- You need your own copy of the game and are responsible for obtaining it legally, for example by dumping a cartridge
+  you own. This project does not provide, link to or help find ROMs; issues asking for them will be closed. The
+  patches it builds on are their authors' work, available from their own pages.
+- **Builds are for your own use.** They contain code translated from your ROM, and the Mac app contains the ROM itself.
+  Share the source, not builds.
+- *Castlevania* is a trademark of Konami. Nintendo and NES are trademarks of Nintendo. Multivania is an unofficial,
+  non-commercial fan project, not affiliated with, endorsed by or sponsored by Konami, Nintendo, or the authors of
+  the translation and hack it builds on. Their names are used only to say which game this works with.
+- The software is provided as-is, without warranty of any kind.
+
+## 📜 License
 
 Multivania is free software: you can redistribute it and/or modify it under the terms of the **GNU General Public
 License, version 3 or (at your option) any later version**, as published by the Free Software Foundation. It is
 distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of
 MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. The full text is in [`LICENSE`](LICENSE).
 
-The license covers Multivania's own code, tools and documentation only. It does not cover, and grants no rights to,
-the game, its ROM, or the translation and co-op hack it builds on. Those belong to their respective owners.
+The license covers Multivania's own code, tools, artwork and documentation only. It does not cover, and grants no
+rights to, the game, its ROM, or the translation and co-op hack it builds on.
 
-Third-party components, all compatible with GPL-3.0:
+<details>
+<summary>Third-party components (all compatible with GPL-3.0)</summary>
 
 | Component | Used for | License | In this repository? |
 |---|---|---|---|
-| [SDL2](https://www.libsdl.org/) | Windows/Linux window, sound, input | zlib | No, downloaded or installed for building |
-| [GNU FreeFont](https://savannah.gnu.org/projects/freefont/) (FreeMono Bold) | Menu font in the Windows/Linux app, as a generated bitmap (`src/font_sdl.h`) | GPL-3.0-or-later with the font exception | Yes, generated; notice in `third_party/` |
+| [SDL2](https://www.libsdl.org/) | Windows/Linux window, sound, input | zlib | No, installed or downloaded for building |
+| [GNU FreeFont](https://savannah.gnu.org/projects/freefont/) | Menu font in the Windows/Linux app (generated bitmap, `src/font_sdl.h`); banner text | GPL-3.0-or-later with the font exception | Yes, generated; notice in `third_party/` |
 | MinGW-w64 runtime, libgcc | Linked into the Windows build | Permissive (designated GPL-compatible by the FSF); GCC Runtime Library Exception | No |
-| Apple frameworks | macOS app | System libraries (covered by the GPL's system library exception) | No |
-| Pillow | `tools/mkicon.py`, `tools/mkfont.py` (development only) | MIT-CMU (HPND) | No |
+| Apple frameworks | macOS app | System libraries (GPL system library exception) | No |
+| Pillow | `tools/mkicon.py`, `tools/mkbanner.py`, `tools/mkfont.py` (development only) | MIT-CMU (HPND) | No |
 | NumPy, nes-py | `tools/ref_run.py` reference tests (development only) | BSD-3-Clause, MIT | No |
 
-The default app icon is a placeholder drawn by `tools/mkicon.py`. To use your own, put a square `icon.png` in [`icon/`](icon/README.md) and rebuild.
+The default app icon and the banner are original drawings, made by `tools/mkicon.py` and `tools/mkbanner.py`.
+</details>
 
-## Credits
+## 🙏 Credits
 
-- The Portuguese translation, credited on its title screen to Pedro Monteiro / Nintendo Web Source.
-- The two-player co-op hack that Multivania builds its extra players on: [Castlevania Co-Op](https://www.romhacking.net/hacks/10140/) by MateriaShrine.
-- The NES hardware documentation of the [NESdev community](https://www.nesdev.org/wiki/).
-- [SDL](https://www.libsdl.org/) and [GNU FreeFont](https://savannah.gnu.org/projects/freefont/).
+- **[Castlevania Co-Op](https://www.romhacking.net/hacks/10140/) by MateriaShrine:** the two-player hack that
+  Multivania builds its extra players on.
+- **The Portuguese translation**, credited on its title screen to Pedro Monteiro / Nintendo Web Source.
+- **The [NESdev community](https://www.nesdev.org/wiki/)** for its NES hardware documentation.
+- **[SDL](https://www.libsdl.org/)** and **[GNU FreeFont](https://savannah.gnu.org/projects/freefont/)**.
