@@ -300,10 +300,6 @@ rights to, the game, its ROM, or the translation and co-op hack it builds on.
 The default app icon and the banner are original drawings, made by `tools/mkicon.py` and `tools/mkbanner.py`.
 </details>
 
-<<<<<<< HEAD
-=======
-
->>>>>>> bb883c87e1122c2e508e6ea5806ace0fd757e3f9
 ## 🙏 Credits
 
 - **[Castlevania Co-Op](https://www.romhacking.net/hacks/10140/) by MateriaShrine:** the two-player hack that
@@ -319,4 +315,3 @@ The default app icon and the banner are original drawings, made by `tools/mkicon
 - The two-player co-op hack that Multivania builds its extra players on: [Castlevania Co-Op](https://www.romhacking.net/hacks/10140/) by MateriaShrine.
 - The NES hardware documentation of the [NESdev community](https://www.nesdev.org/wiki/).
 - [SDL](https://www.libsdl.org/) and [GNU FreeFont](https://savannah.gnu.org/projects/freefont/).
->>>>>>> bb883c87e1122c2e508e6ea5806ace0fd757e3f9
