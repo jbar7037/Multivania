@@ -1,0 +1,50 @@
+# Nothing from the game may be committed. Everything below is either the ROM itself,
+# made from it, or a personal build that contains it.
+
+# your ROM (every player supplies their own)
+rom/
+*.nes
+*.NES
+*.fds
+*.ips
+*.bps
+
+# code generated from the ROM by tools/recomp.py (rebuilt by the build scripts)
+gen/
+
+# builds: they contain the generated code and a copy of the ROM
+build/
+dist/
+*.app
+*.exe
+*.dll
+*.o
+build.log
+
+# save states, screenshots, audio dumps and other test output (game pictures and sound)
+test/
+*.state
+*.ppm
+*.raw
+*.bmp
+
+# your own app icon (e.g. made from the box art): a local override, never shared
+mac/local/
+
+# downloaded third-party SDKs
+SDL2-*/
+
+# archives of the project folder (may contain any of the above)
+*.tgz
+*.zip
+
+# leftovers from earlier experiments
+src/wide.c
+src/widegame.c
+
+.DS_Store
+
+# old names from before the rename
+Build Castlevania.command
+Castlevania.app/
+_to_delete/
