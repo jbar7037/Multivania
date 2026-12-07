@@ -42,7 +42,7 @@ Multivania is written for one exact version of the game, because it hooks into s
 1. **Castlevania (USA), revision PRG1**, dumped from your own cartridge,
 2. with the **Portuguese translation** applied,
 3. and the **two-player co-op hack** applied on top:
-   [Castlevania Co-Op on romhacking.net](https://www.romhacking.net/hacks/10140/).
+   [Castlevania Co-Op by MateriaShrine](https://www.romhacking.net/hacks/10140/) on romhacking.net.
 
 The patches aren't distributed here; get them from their authors' pages. When you're done, check your file. The hash
 covers everything after the 16-byte iNES header (dumping tools write that header differently):
@@ -166,6 +166,6 @@ The default app icon is a placeholder drawn by `tools/mkicon.py`. To use your ow
 ## Credits
 
 - The Portuguese translation, credited on its title screen to Pedro Monteiro / Nintendo Web Source.
-- The two-player co-op hack that Multivania builds its extra players on: [Castlevania Co-Op](https://www.romhacking.net/hacks/10140/) (see that page for its author).
+- The two-player co-op hack that Multivania builds its extra players on: [Castlevania Co-Op](https://www.romhacking.net/hacks/10140/) by MateriaShrine.
 - The NES hardware documentation of the [NESdev community](https://www.nesdev.org/wiki/).
 - [SDL](https://www.libsdl.org/) and [GNU FreeFont](https://savannah.gnu.org/projects/freefont/).
