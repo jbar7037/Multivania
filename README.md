@@ -164,7 +164,7 @@ Third-party components, all compatible with GPL-3.0:
 The default app icon is a placeholder drawn by `tools/mkicon.py`. To use your own, put a square `icon.png` in [`icon/`](icon/README.md) and rebuild.
 
 ## Credits
-
+- Credit MateriaShrine for the co-op hack
 - The Portuguese translation, credited on its title screen to Pedro Monteiro / Nintendo Web Source.
 - The two-player co-op hack that Multivania builds its extra players on: [Castlevania Co-Op](https://www.romhacking.net/hacks/10140/) by MateriaShrine.
 - The NES hardware documentation of the [NESdev community](https://www.nesdev.org/wiki/).
